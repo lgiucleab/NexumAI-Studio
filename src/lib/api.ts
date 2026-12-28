@@ -773,10 +773,11 @@ export const speechStop = (id: string) => call<void>('speech_stop', none, { id }
 /** Deletes a speech model. */
 export const speechDelete = (id: string) => call<void>('speech_delete', none, { id })
 /** Loads a speech model ahead of the first words. */
-export const speechLoad = (id: string) => call<void>('speech_load', none, { id })
+export const speechLoad = (id: string, language: string) =>
+  call<void>('speech_load', none, { id, language })
 /** The words in some speech (base64 of mono 16-bit PCM at `rate`). */
-export const speechTranscribe = (id: string, rate: number, audio: string) =>
-  call<string>('speech_transcribe', z.string(), { id, rate, audio })
+export const speechTranscribe = (id: string, language: string, rate: number, audio: string) =>
+  call<string>('speech_transcribe', z.string(), { id, language, rate, audio })
 /** Runs the cleanup rules now; returns what they removed. */
 export const cleanupRun = () => call<Removal[]>('cleanup_run', z.array(s.removalSchema))
 /** Deletes kept branches with their commits. */

@@ -134,6 +134,18 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
       keywords: ['voice', 'microphone', 'speech', 'parakeet', 'whisper']
     },
     {
+      id: 'speechLanguage',
+      title: 'speech.language',
+      description: 'speech.languageAbout',
+      keywords: ['dictation', 'whisper']
+    },
+    {
+      id: 'speechWords',
+      title: 'speech.words',
+      description: 'speech.wordsAbout',
+      keywords: ['dictation', 'dictionary', 'vocabulary', 'spelling']
+    },
+    {
       id: 'stopIdleAfter',
       title: 'settings.chat.stopIdleAfter',
       description: 'settings.chat.stopIdleAfterDescription',

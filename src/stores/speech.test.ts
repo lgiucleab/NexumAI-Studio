@@ -26,7 +26,12 @@ vi.mock('../lib/api', () => ({
 const { modelInUse, useSpeech } = await import('./speech')
 
 /** A model called `id`. */
-const model = (id: string, downloaded: boolean): SpeechModel => ({ id, bytes: 100, downloaded })
+const model = (id: string, downloaded: boolean): SpeechModel => ({
+  id,
+  bytes: 100,
+  downloaded,
+  languages: []
+})
 
 beforeEach(async () => {
   here = []

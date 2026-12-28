@@ -3741,7 +3741,18 @@
     "stop": "중지",
     "use": "사용",
     "inUse": "사용 중",
-    "delete": "{{name}} 삭제"
+    "delete": "{{name}} 삭제",
+    "language": "언어",
+    "languageAbout": "Whisper 모델용입니다.",
+    "detect": "자동 감지",
+    "words": "내 단어",
+    "wordsAbout": "첫 번째를 들으면 두 번째를 씁니다.",
+    "heard": "들은 말 {{n}}",
+    "heardHint": "들은 말",
+    "write": "쓸 말 {{n}}",
+    "writeHint": "쓸 말",
+    "addWord": "단어 추가",
+    "removeWord": "단어 {{n}} 제거"
   },
   "floating": {
     "title": "플로팅 터미널",

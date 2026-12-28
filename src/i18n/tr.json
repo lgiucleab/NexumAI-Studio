@@ -3748,7 +3748,18 @@
     "stop": "Durdur",
     "use": "Kullan",
     "inUse": "Kullanımda",
-    "delete": "{{name}} sil"
+    "delete": "{{name}} sil",
+    "language": "Dil",
+    "languageAbout": "Whisper modelleri için.",
+    "detect": "Algıla",
+    "words": "Kelimelerim",
+    "wordsAbout": "İlkini duyunca ikincisini yazar.",
+    "heard": "Duyulan {{n}}",
+    "heardHint": "Duyulan",
+    "write": "Yazılan {{n}}",
+    "writeHint": "Yazılan",
+    "addWord": "Kelime ekle",
+    "removeWord": "{{n}}. kelimeyi kaldır"
   },
   "floating": {
     "title": "Kayan terminal",

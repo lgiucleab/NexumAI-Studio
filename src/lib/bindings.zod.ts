@@ -1386,7 +1386,8 @@ export const skillPreviewSchema = z.object({
 export const speechModelSchema = z.object({
     id: z.string(),
     bytes: z.number(),
-    downloaded: z.boolean()
+    downloaded: z.boolean(),
+    languages: z.array(z.string())
 });
 
 export const stackStatusSchema = z.union([z.literal("merged"), z.literal("closed"), z.literal("draft"), z.literal("conflicts"), z.literal("checksFailed"), z.literal("checksPending"), z.literal("changesRequested"), z.literal("reviewNeeded"), z.literal("approved"), z.literal("open")]);

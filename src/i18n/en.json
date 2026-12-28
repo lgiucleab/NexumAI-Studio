@@ -3748,7 +3748,18 @@
     "stop": "Stop",
     "use": "Use",
     "inUse": "In use",
-    "delete": "Delete {{name}}"
+    "delete": "Delete {{name}}",
+    "language": "Language",
+    "languageAbout": "For the Whisper models.",
+    "detect": "Detect",
+    "words": "My words",
+    "wordsAbout": "When it hears the first, it writes the second.",
+    "heard": "Heard {{n}}",
+    "heardHint": "Heard",
+    "write": "Written {{n}}",
+    "writeHint": "Written",
+    "addWord": "Add a word",
+    "removeWord": "Remove word {{n}}"
   },
   "floating": {
     "title": "Floating terminal",

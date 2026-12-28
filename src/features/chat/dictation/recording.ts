@@ -3,7 +3,8 @@
  * one after another. Outside React, so words still arrive after the composer has gone.
  */
 import * as api from '../../../lib/api'
-import { cutAt, loudness, pack, PIECE_FRAMES, type Frame } from './speech'
+import { useChatPrefs } from '../../../lib/chat-prefs'
+import { cutAt, loudness, pack, PIECE_FRAMES, type Frame, rewrite } from './speech'
 
 /** After Stop the microphone stays on this long, so the last syllable is not cut. */
 const TAIL_MS = 200
@@ -40,7 +41,7 @@ export class Recording {
       throw new DOMException('no microphone access', 'NotFoundError')
     }
     // The model loads while the user talks; a failure shows with the first piece.
-    api.speechLoad(this.model).catch(() => {})
+    api.speechLoad(this.model, useChatPrefs.getState().speechLanguage).catch(() => {})
     try {
       this.stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       // At the device's own rate: asking for 16 kHz can give silence on macOS (as Orca found).
@@ -122,9 +123,10 @@ export class Recording {
     const audio = pack(piece)
     this.words = this.words.then(async () => {
       try {
-        const text = await api.speechTranscribe(this.model, rate, audio)
+        const { speechLanguage, speechWords } = useChatPrefs.getState()
+        const text = await api.speechTranscribe(this.model, speechLanguage, rate, audio)
         if (text) {
-          this.listener.onText(text)
+          this.listener.onText(rewrite(text, speechWords))
         }
       } catch (e) {
         this.failure ??= e

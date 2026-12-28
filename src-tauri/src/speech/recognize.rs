@@ -18,6 +18,7 @@ const SILENCE: f32 = 0.002;
 /// The model in memory.
 struct Loaded {
     id: &'static str,
+    language: &'static str,
     recognizer: OfflineRecognizer,
     used: Instant,
 }
@@ -32,8 +33,14 @@ impl Recognizer {
     }
 
     /// Loads `model`, unless it is loaded already. Takes a second or more: not for async threads.
-    pub fn load(&self, root: &Path, model: &'static Model) -> Result<(), SpeechError> {
-        self.with(root, model, |_| ()).map(|()| self.drop_later())
+    pub fn load(
+        &self,
+        root: &Path,
+        model: &'static Model,
+        language: &'static str,
+    ) -> Result<(), SpeechError> {
+        self.with(root, model, language, |_| ())
+            .map(|()| self.drop_later())
     }
 
     /// What is said in `samples` (mono, -1 to 1, `rate` per second). Not for async threads.
@@ -41,6 +48,7 @@ impl Recognizer {
         &self,
         root: &Path,
         model: &'static Model,
+        language: &'static str,
         rate: u32,
         samples: &[f32],
     ) -> Result<String, SpeechError> {
@@ -50,7 +58,7 @@ impl Recognizer {
         // Without a pause after it, Whisper can leave out the last word.
         let mut heard = samples.to_vec();
         heard.resize(samples.len() + rate as usize / 2, 0.0);
-        let text = self.with(root, model, |r| {
+        let text = self.with(root, model, language, |r| {
             let stream = r.create_stream();
             // sherpa-onnx resamples to the model's 16 kHz itself.
             stream.accept_waveform(rate as i32, &heard);
@@ -66,24 +74,30 @@ impl Recognizer {
         *self.lock() = None;
     }
 
-    /// Runs `f` with `model` loaded.
+    /// Runs `f` with `model` loaded for `language` (`""`: it finds out).
     fn with<T>(
         &self,
         root: &Path,
         model: &'static Model,
+        language: &'static str,
         f: impl FnOnce(&OfflineRecognizer) -> T,
     ) -> Result<T, SpeechError> {
         let mut slot = self.lock();
-        if slot.as_ref().is_none_or(|l| l.id != model.id) {
+        if slot
+            .as_ref()
+            .is_none_or(|l| (l.id, l.language) != (model.id, language))
+        {
             // The library can end the whole app over a missing file, so look first.
             if !is_downloaded(root, model) {
                 return Err(SpeechError::NotDownloaded);
             }
             *slot = None;
-            let recognizer = OfflineRecognizer::create(&config(&root.join(model.id), model))
-                .ok_or_else(|| SpeechError::Failed(format!("could not load {}", model.id)))?;
+            let recognizer =
+                OfflineRecognizer::create(&config(&root.join(model.id), model, language))
+                    .ok_or_else(|| SpeechError::Failed(format!("could not load {}", model.id)))?;
             *slot = Some(Loaded {
                 id: model.id,
+                language,
                 recognizer,
                 used: Instant::now(),
             });
@@ -110,7 +124,7 @@ impl Recognizer {
 }
 
 /// How sherpa-onnx loads `model` from `dir`.
-fn config(dir: &Path, model: &Model) -> OfflineRecognizerConfig {
+fn config(dir: &Path, model: &Model, language: &str) -> OfflineRecognizerConfig {
     let path = |i: usize| Some(dir.join(model.files[i].name).to_string_lossy().into_owned());
     let mut c = OfflineRecognizerConfig::default();
     let m = &mut c.model_config;
@@ -124,7 +138,8 @@ fn config(dir: &Path, model: &Model) -> OfflineRecognizerConfig {
         Family::Whisper => {
             m.whisper.encoder = path(0);
             m.whisper.decoder = path(1);
-            // No language: Whisper hears which one it is.
+            // Without one, Whisper hears which it is.
+            m.whisper.language = (!language.is_empty()).then(|| language.into());
             m.whisper.task = Some("transcribe".into());
             m.whisper.tail_paddings = -1;
         }
@@ -156,7 +171,7 @@ pub fn samples(pcm: &[u8]) -> Vec<f32> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::speech::catalog::{MODELS, find};
+    use crate::speech::catalog::{MODELS, find, language};
 
     /// PCM bytes become samples between -1 and 1; an odd last byte is left out.
     #[test]
@@ -171,12 +186,12 @@ mod tests {
         let model = find("whisper-tiny").unwrap();
         let r = Recognizer::default();
         assert_eq!(
-            r.transcribe(root.path(), model, 48_000, &[0.0005; 48_000])
+            r.transcribe(root.path(), model, "", 48_000, &[0.0005; 48_000])
                 .unwrap(),
             ""
         );
         let e = r
-            .transcribe(root.path(), model, 48_000, &[0.2; 48_000])
+            .transcribe(root.path(), model, "", 48_000, &[0.2; 48_000])
             .unwrap_err();
         assert!(matches!(e, SpeechError::NotDownloaded));
     }
@@ -185,10 +200,15 @@ mod tests {
     #[test]
     fn each_family_gets_its_files() {
         for m in MODELS {
-            let c = config(Path::new("/m"), m).model_config;
+            let c = config(Path::new("/m"), m, "es").model_config;
             assert!(c.tokens.unwrap().ends_with("tokens.txt"));
             assert_eq!(c.transducer.joiner.is_some(), m.family == Family::Parakeet);
             assert_eq!(c.whisper.encoder.is_some(), m.family == Family::Whisper);
+            assert_eq!(c.whisper.language.is_some(), m.family == Family::Whisper);
         }
+        let c = config(Path::new("/m"), find("whisper-tiny").unwrap(), "");
+        assert_eq!(c.model_config.whisper.language, None);
+        // The library could end the app over one it doesn't know.
+        assert_eq!(["es", "xx", ""].map(language), ["es", "", ""]);
     }
 }

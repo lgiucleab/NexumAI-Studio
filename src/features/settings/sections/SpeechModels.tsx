@@ -1,6 +1,6 @@
 /**
- * Settings → Chat → Dictation: the speech models to download, use and delete. Nothing is fetched
- * until Download is pressed.
+ * Settings → Chat → Dictation: the speech models to download, use and delete, the
+ * language and the user's own words. Nothing is fetched until Download is pressed.
  */
 import { Trash2 } from 'lucide-react'
 import { useEffect } from 'react'
@@ -8,11 +8,22 @@ import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
 import { Tip } from '@/components/ui/tooltip'
 import type { SpeechModel } from '../../../lib/api'
-import { setChatPrefs } from '../../../lib/chat-prefs'
+import { setChatPrefs, useChatPrefs } from '../../../lib/chat-prefs'
 import { SPEECH_NAMES, useModelInUse, useSpeech } from '../../../stores/speech'
 import { ROWS, SettingRow } from '../rows'
+import { SpeechWords } from './SpeechWords'
+
+/** The choice that leaves the language to the model. */
+const DETECT = 'detect'
 
 /** The Dictation group. */
 export function SpeechModels() {
@@ -30,8 +41,45 @@ export function SpeechModels() {
         {models?.map((m) => (
           <ModelRow key={m.id} model={m} inUse={m.id === inUse} />
         ))}
+        <SettingRow
+          id="speechLanguage"
+          title={t('speech.language')}
+          description={t('speech.languageAbout')}
+        >
+          <LanguageSelect codes={models?.find((m) => m.languages.length > 0)?.languages ?? []} />
+        </SettingRow>
+        <SpeechWords />
       </div>
     </div>
+  )
+}
+
+/** The language Whisper is told to hear. */
+function LanguageSelect({ codes }: { codes: string[] }) {
+  const { t, i18n } = useTranslation()
+  const language = useChatPrefs((s) => s.speechLanguage)
+  const names = new Intl.DisplayNames(i18n.language, { type: 'language' })
+  const rows = codes
+    .map((code) => ({ code, name: names.of(code) ?? code }))
+    .sort((a, b) => a.name.localeCompare(b.name, i18n.language))
+  return (
+    <Select
+      // A select can't have an empty value.
+      value={language || DETECT}
+      onValueChange={(v) => setChatPrefs({ speechLanguage: v === DETECT ? '' : v })}
+    >
+      <SelectTrigger size="sm" aria-label={t('speech.language')} className="min-w-[160px]">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={DETECT}>{t('speech.detect')}</SelectItem>
+        {rows.map((r) => (
+          <SelectItem key={r.code} value={r.code}>
+            {r.name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   )
 }
 

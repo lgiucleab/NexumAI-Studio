@@ -3748,7 +3748,18 @@
     "stop": "Parar",
     "use": "Usar",
     "inUse": "Em uso",
-    "delete": "Excluir {{name}}"
+    "delete": "Excluir {{name}}",
+    "language": "Idioma",
+    "languageAbout": "Para os modelos Whisper.",
+    "detect": "Detectar",
+    "words": "Minhas palavras",
+    "wordsAbout": "Quando ouve o primeiro, escreve o segundo.",
+    "heard": "Ouvido {{n}}",
+    "heardHint": "Ouvido",
+    "write": "Escrito {{n}}",
+    "writeHint": "Escrito",
+    "addWord": "Adicionar uma palavra",
+    "removeWord": "Remover a palavra {{n}}"
   },
   "floating": {
     "title": "Terminal flutuante",

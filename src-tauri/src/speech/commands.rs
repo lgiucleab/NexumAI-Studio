@@ -19,6 +19,8 @@ pub struct SpeechModel {
     /// The size of the download.
     pub bytes: u64,
     pub downloaded: bool,
+    /// The languages it can be told to hear; empty for one that always finds out by itself.
+    pub languages: Vec<String>,
 }
 
 /// The loaded model and the running downloads.
@@ -52,6 +54,12 @@ pub fn speech_models(state: State<'_, AppState>) -> Result<Vec<SpeechModel>, Api
             id: m.id.into(),
             bytes: m.bytes(),
             downloaded: is_downloaded(&root, m),
+            languages: match m.family {
+                catalog::Family::Whisper => {
+                    catalog::LANGUAGES.iter().map(|l| l.to_string()).collect()
+                }
+                catalog::Family::Parakeet => Vec::new(),
+            },
         })
         .collect())
 }
@@ -126,23 +134,26 @@ pub async fn speech_load(
     state: State<'_, AppState>,
     speech: State<'_, SpeechState>,
     id: String,
+    language: String,
 ) -> Result<(), ApiError> {
     let (model, root) = (model(&id)?, root(&state.ready()?.data_dir));
     let recognizer = speech.recognizer.clone();
-    off_thread(move || recognizer.load(&root, model)).await
+    off_thread(move || recognizer.load(&root, model, catalog::language(&language))).await
 }
 
-/// The words in a piece of speech: base64 of mono 16-bit PCM at `rate`. The audio is not kept.
+/// The words in a piece of speech in `language` (`""`: the model finds out): base64 of mono 16-bit PCM at `rate`. The audio is not kept.
 #[tauri::command]
 pub async fn speech_transcribe(
     state: State<'_, AppState>,
     speech: State<'_, SpeechState>,
     id: String,
+    language: String,
     rate: u32,
     audio: String,
 ) -> Result<String, ApiError> {
     let (model, root) = (model(&id)?, root(&state.ready()?.data_dir));
     let recognizer = speech.recognizer.clone();
+    let language = catalog::language(&language);
     off_thread(move || {
         let pcm = base64::engine::general_purpose::STANDARD
             .decode(audio)
@@ -151,7 +162,7 @@ pub async fn speech_transcribe(
         if !(8_000..=384_000).contains(&rate) {
             return Err(SpeechError::Failed(format!("sample rate {rate}")));
         }
-        recognizer.transcribe(&root, model, rate, &samples(&pcm))
+        recognizer.transcribe(&root, model, language, rate, &samples(&pcm))
     })
     .await
 }

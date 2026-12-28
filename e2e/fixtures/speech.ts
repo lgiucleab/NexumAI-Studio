@@ -18,7 +18,12 @@ const models = (): SpeechModel[] =>
       ['whisper-small', 375_485_327],
       ['whisper-tiny', 103_609_903]
     ] as const
-  ).map(([id, bytes]) => ({ id, bytes, downloaded: !!window.__speechHere?.includes(id) }))
+  ).map(([id, bytes]) => ({
+    id,
+    bytes,
+    downloaded: !!window.__speechHere?.includes(id),
+    languages: id.startsWith('whisper') ? ['en', 'es'] : []
+  }))
 
 /** What the backend answers. */
 export const speechReplies: Record<string, () => unknown> = {

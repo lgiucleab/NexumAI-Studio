@@ -30,7 +30,9 @@ async fn spike_speech_hears_words() {
         let data = wav.windows(4).position(|w| w == b"data").unwrap() + 8;
         let samples = recognize::samples(&wav[data..]);
         let start = Instant::now();
-        let text = recognizer.transcribe(&dir, model, rate, &samples).unwrap();
+        let text = recognizer
+            .transcribe(&dir, model, "", rate, &samples)
+            .unwrap();
         println!(
             "{}: {:.1} s of sound in {:?}: {text:?}",
             path.file_name().unwrap().to_string_lossy(),

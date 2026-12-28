@@ -3741,7 +3741,18 @@
     "stop": "停止",
     "use": "使用する",
     "inUse": "使用中",
-    "delete": "{{name}} を削除"
+    "delete": "{{name}} を削除",
+    "language": "言語",
+    "languageAbout": "Whisper モデル用です。",
+    "detect": "自動検出",
+    "words": "マイ単語",
+    "wordsAbout": "1 つ目を聞き取ると、2 つ目を書きます。",
+    "heard": "聞こえた語 {{n}}",
+    "heardHint": "聞こえた語",
+    "write": "書く語 {{n}}",
+    "writeHint": "書く語",
+    "addWord": "単語を追加",
+    "removeWord": "単語 {{n}} を削除"
   },
   "floating": {
     "title": "フローティングターミナル",

@@ -3741,7 +3741,18 @@
     "stop": "停止",
     "use": "使用",
     "inUse": "使用中",
-    "delete": "删除 {{name}}"
+    "delete": "删除 {{name}}",
+    "language": "语言",
+    "languageAbout": "用于 Whisper 模型。",
+    "detect": "自动检测",
+    "words": "我的词语",
+    "wordsAbout": "听到第一个时，写成第二个。",
+    "heard": "听到 {{n}}",
+    "heardHint": "听到",
+    "write": "写成 {{n}}",
+    "writeHint": "写成",
+    "addWord": "添加词语",
+    "removeWord": "移除词语 {{n}}"
   },
   "floating": {
     "title": "浮动终端",

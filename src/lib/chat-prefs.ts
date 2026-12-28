@@ -5,6 +5,9 @@
 import { create } from 'zustand'
 import type { Writer } from './api'
 
+/** A word or phrase dictation hears, and what is written for it. */
+export type SpokenWord = { heard: string; write: string }
+
 /** The choices. */
 export type ChatPrefs = {
   /** Enter queues while the agent works; off, it sends into the running turn. */
@@ -27,6 +30,10 @@ export type ChatPrefs = {
   writer: Writer | null
   /** The speech model dictation uses, if downloaded; '' = the first that is. */
   speechModel: string
+  /** The language dictated in, for models that can be told; '' = they find out. */
+  speechLanguage: string
+  /** What dictation hears wrong, and what it writes instead. */
+  speechWords: SpokenWord[]
   /** The CLIs that move a chat to another account when a limit is reached. */
   switches: string[]
   /** The accounts no chat is moved to by itself. */
@@ -50,6 +57,8 @@ const DEFAULTS: ChatPrefs = {
   writeTitles: true,
   writer: null,
   speechModel: '',
+  speechLanguage: '',
+  speechWords: [],
   // Not Claude: Anthropic's terms don't say whether switching at a limit is fine, so the user decides.
   switches: ['codex'],
   notUsed: []

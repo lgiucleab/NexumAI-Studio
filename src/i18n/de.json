@@ -3748,7 +3748,18 @@
     "stop": "Stoppen",
     "use": "Verwenden",
     "inUse": "In Verwendung",
-    "delete": "{{name}} löschen"
+    "delete": "{{name}} löschen",
+    "language": "Sprache",
+    "languageAbout": "Für die Whisper-Modelle.",
+    "detect": "Erkennen",
+    "words": "Meine Wörter",
+    "wordsAbout": "Hört es das Erste, schreibt es das Zweite.",
+    "heard": "Gehört {{n}}",
+    "heardHint": "Gehört",
+    "write": "Geschrieben {{n}}",
+    "writeHint": "Geschrieben",
+    "addWord": "Wort hinzufügen",
+    "removeWord": "Wort {{n}} entfernen"
   },
   "floating": {
     "title": "Schwebendes Terminal",

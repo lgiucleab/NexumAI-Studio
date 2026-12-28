@@ -2592,6 +2592,8 @@ export type SpeechModel = {
 	/**  The size of the download. */
 	bytes: number,
 	downloaded: boolean,
+	/**  The languages it can be told to hear; empty for one that always finds out by itself. */
+	languages: string[],
 };
 
 /**  One pull request of a stack. */

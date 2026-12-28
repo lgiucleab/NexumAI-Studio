@@ -4,6 +4,8 @@
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
 
+import type { SpokenWord } from '../../../lib/chat-prefs'
+
 /** A tenth of a second of sound, and how loud it is (RMS, 0 to 1). */
 export type Frame = { samples: Float32Array; loud: number }
 
@@ -69,6 +71,35 @@ const OPEN_START = new RegExp(
   String.raw`^(?:$|\s|${UNSPACED}|[,.;:!?%)\]}\u201d\u2019\u00bb])`,
   'u'
 )
+
+/** A script whose words aren't set apart: there a word is changed wherever it stands. */
+const GLUED = new RegExp(String.raw`${UNSPACED}|[\p{Script=Hangul}\p{Script=Thai}]`, 'u')
+
+/**
+ * `text` with the user's own words: each phrase that was heard, whole words only and in any case,
+ * becomes what the user wants written. What was written is not looked at again.
+ */
+export function rewrite(text: string, words: SpokenWord[]): string {
+  const known = words
+    .map((w) => ({ heard: w.heard.trim().split(/\s+/).join(' '), write: w.write.trim() }))
+    .filter((w) => w.heard && w.write)
+    // The longest first, or "next" would take the start of "next um".
+    .sort((a, b) => b.heard.length - a.heard.length)
+  if (known.length === 0) {
+    return text
+  }
+  const one = ({ heard }: SpokenWord) => {
+    const letters = [...heard]
+    const edge = (letter: string, look: string) =>
+      GLUED.test(letter) ? '' : String.raw`(?${look}[\p{L}\p{N}_])`
+    const body = heard.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&').replaceAll(' ', String.raw`\s+`)
+    return `(${edge(letters[0], '<!')}${body}${edge(letters.at(-1)!, '!')})`
+  }
+  return text.replace(new RegExp(known.map(one).join('|'), 'giu'), (found, ...groups) => {
+    const at = groups.slice(0, known.length).findIndex((g) => g !== undefined)
+    return known[at]?.write ?? found
+  })
+}
 
 /** Whether two texts touch without a space between them. */
 const joins = (before: string, after: string) => OPEN_END.test(before) || OPEN_START.test(after)

@@ -3741,7 +3741,18 @@
     "stop": "停止",
     "use": "使用",
     "inUse": "使用中",
-    "delete": "刪除 {{name}}"
+    "delete": "刪除 {{name}}",
+    "language": "語言",
+    "languageAbout": "用於 Whisper 模型。",
+    "detect": "自動偵測",
+    "words": "我的詞語",
+    "wordsAbout": "聽到第一個時，寫成第二個。",
+    "heard": "聽到 {{n}}",
+    "heardHint": "聽到",
+    "write": "寫成 {{n}}",
+    "writeHint": "寫成",
+    "addWord": "新增詞語",
+    "removeWord": "移除詞語 {{n}}"
   },
   "floating": {
     "title": "浮動終端機",

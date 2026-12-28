@@ -39,6 +39,23 @@ impl Model {
     }
 }
 
+/// The languages Whisper hears well (those OpenAI lists), as it calls them.
+pub const LANGUAGES: &[&str] = &[
+    "af", "ar", "hy", "az", "be", "bs", "bg", "ca", "zh", "hr", "cs", "da", "nl", "en", "et", "fi",
+    "fr", "gl", "de", "el", "he", "hi", "hu", "is", "id", "it", "ja", "kn", "kk", "ko", "lv", "lt",
+    "mk", "ms", "mr", "mi", "ne", "no", "fa", "pl", "pt", "ro", "ru", "sr", "sk", "sl", "es", "sw",
+    "sv", "tl", "ta", "th", "tr", "uk", "ur", "vi", "cy",
+];
+
+/// The language called `code`; `""`, for the model to hear it, when Whisper has none.
+pub fn language(code: &str) -> &'static str {
+    LANGUAGES
+        .iter()
+        .find(|l| **l == code)
+        .copied()
+        .unwrap_or("")
+}
+
 /// Every model, the recommended one first.
 pub const MODELS: &[Model] = &[
     // CC-BY-4.0, NVIDIA: credited in the README.

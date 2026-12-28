@@ -1,6 +1,6 @@
 /** Dictation's plain parts: pieces, packing and spacing. */
 import { expect, test } from 'vitest'
-import { clock, cutAt, insertSpoken, loudness, pack, type Frame } from './speech'
+import { clock, cutAt, insertSpoken, loudness, pack, rewrite, type Frame } from './speech'
 
 /** A frame this loud. */
 const frame = (loud: number): Frame => ({ samples: new Float32Array([loud]), loud })
@@ -39,4 +39,23 @@ test('words are spaced where they land, and replace a selection', () => {
 
 test('the clock', () => {
   expect([0, 7, 65].map(clock)).toEqual(['0:00', '0:07', '1:05'])
+})
+
+test('my words: whole words only, in any case, the longest first', () => {
+  const words = [
+    { heard: 'next', write: 'Next.js' },
+    { heard: 'next um', write: 'Nexum' },
+    { heard: 'c++', write: 'C++' },
+    { heard: 'tory', write: '' },
+    { heard: ' ', write: 'x' },
+    { heard: 'ラスト', write: 'Rust' }
+  ]
+  expect(rewrite('Next  um, open next umbrella and next.', words)).toBe(
+    'Nexum, open Next.js umbrella and Next.js.'
+  )
+  expect(rewrite('A c++ tory, but not nextdoor', words)).toBe('A C++ tory, but not nextdoor')
+  expect(rewrite('私はラストが好き', words)).toBe('私はRustが好き')
+  // A `$` in what is written stays as it is.
+  expect(rewrite('cost', [{ heard: 'cost', write: '$& $1' }])).toBe('$& $1')
+  expect(rewrite('as it is', [])).toBe('as it is')
 })
