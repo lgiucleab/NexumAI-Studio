@@ -313,6 +313,10 @@
     },
     "policy": {
       "denied": "組織によって許可されていません。"
+    },
+    "link": {
+      "unknown": "このアプリではそのリンクを開けません。",
+      "too_long": "そのリンクのテキストは長すぎます。"
     }
   },
   "clients": {
@@ -625,7 +629,9 @@
         "found_other": "このコンピューターで {{count}} 件のチャットが見つかりました。元のチャットは変わりません。",
         "done_one": "{{count}} 件のチャットを取り込みました",
         "done_other": "{{count}} 件のチャットを取り込みました"
-      }
+      },
+      "archiveOnMerge": "プルリクエストがマージされたらチャットをアーカイブ",
+      "archiveOnMergeDescription": "元に戻せます。ファイルが削除されることはありません。"
     },
     "pet": {
       "title": "ペット",
@@ -1540,6 +1546,17 @@
       "pause": "一時停止",
       "goOn": "続ける",
       "remove": "目標を削除"
+    },
+    "readAloud": "読み上げる",
+    "stopReading": "読み上げを止める",
+    "link": {
+      "title": "このテキストはリンクから来ました",
+      "read": "送信する前に読んでください。",
+      "otherProject": "ここには {{repo}} のプロジェクトがないので、プロジェクトも確認してください。",
+      "clear": "消去",
+      "noProject": "先にプロジェクトを追加してから、もう一度リンクを開いてください。",
+      "removed_one": "隠し文字を {{count}} 個取り除きました。",
+      "removed_other": "隠し文字を {{count}} 個取り除きました。"
     }
   },
   "panes": {
@@ -2742,7 +2759,8 @@
     "loseTitle": "これらの個別コピーには、ほかのどこにもない作業があります。失われます:",
     "loseUnknown": "変更を確認できませんでした",
     "writeTitle": "新しいタイトルを書く",
-    "moveToProject": "プロジェクトへ移動"
+    "moveToProject": "プロジェクトへ移動",
+    "mergedArchived": "「{{title}}」はマージされ、アーカイブされました。"
   },
   "sectionMenu": {
     "title": "新規セクション",

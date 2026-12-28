@@ -313,6 +313,10 @@
     },
     "policy": {
       "denied": "Sua organização não permite isso."
+    },
+    "link": {
+      "unknown": "Este app não consegue abrir esse link.",
+      "too_long": "O texto desse link é longo demais."
     }
   },
   "clients": {
@@ -625,7 +629,9 @@
         "found_other": "{{count}} chats encontrados neste computador. Os originais ficam como estão.",
         "done_one": "{{count}} chat importado",
         "done_other": "{{count}} chats importados"
-      }
+      },
+      "archiveOnMerge": "Arquivar um chat quando o pull request dele é mesclado",
+      "archiveOnMergeDescription": "Você pode desfazer. Os arquivos dele nunca são apagados."
     },
     "pet": {
       "title": "Mascote",
@@ -1540,6 +1546,17 @@
       "pause": "Pausar",
       "goOn": "Continuar",
       "remove": "Remover o objetivo"
+    },
+    "readAloud": "Ler em voz alta",
+    "stopReading": "Parar de ler",
+    "link": {
+      "title": "Este texto veio de um link",
+      "read": "Leia antes de enviar.",
+      "otherProject": "Nenhum projeto aqui é {{repo}}, então confira também o projeto.",
+      "clear": "Limpar",
+      "noProject": "Adicione um projeto primeiro e abra o link de novo.",
+      "removed_one": "{{count}} caractere oculto foi removido.",
+      "removed_other": "{{count}} caracteres ocultos foram removidos."
     }
   },
   "panes": {
@@ -2743,7 +2760,8 @@
     "loseTitle": "Estas cópias separadas têm trabalho que não existe em nenhum outro lugar. Ele será perdido:",
     "loseUnknown": "Não foi possível verificar se há alterações",
     "writeTitle": "Escrever um novo título",
-    "moveToProject": "Mover para um projeto"
+    "moveToProject": "Mover para um projeto",
+    "mergedArchived": "“{{title}}” foi mesclado e arquivado."
   },
   "sectionMenu": {
     "title": "Nova seção",

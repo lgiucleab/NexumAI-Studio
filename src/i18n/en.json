@@ -313,6 +313,10 @@
     },
     "policy": {
       "denied": "Your organization doesn't allow this."
+    },
+    "link": {
+      "unknown": "This app can't open that link.",
+      "too_long": "The text in that link is too long."
     }
   },
   "clients": {
@@ -625,7 +629,9 @@
         "found_other": "Found {{count}} chats on this computer. The originals stay as they are.",
         "done_one": "{{count}} chat imported",
         "done_other": "{{count}} chats imported"
-      }
+      },
+      "archiveOnMerge": "Archive a chat when its pull request is merged",
+      "archiveOnMergeDescription": "You can undo it. Its files are never deleted."
     },
     "pet": {
       "title": "Pet",
@@ -1540,6 +1546,17 @@
       "pause": "Pause",
       "goOn": "Go on",
       "remove": "Remove the goal"
+    },
+    "readAloud": "Read aloud",
+    "stopReading": "Stop reading",
+    "link": {
+      "title": "This text came from a link",
+      "read": "Read it before you send it.",
+      "otherProject": "No project here is {{repo}}, so check the project too.",
+      "clear": "Clear",
+      "noProject": "Add a project first, then open the link again.",
+      "removed_one": "{{count}} hidden character was removed.",
+      "removed_other": "{{count}} hidden characters were removed."
     }
   },
   "panes": {
@@ -2743,7 +2760,8 @@
     "loseTitle": "These separate copies have work that exists nowhere else. It will be lost:",
     "loseUnknown": "Couldn't check for changes",
     "writeTitle": "Write a new title",
-    "moveToProject": "Move to project"
+    "moveToProject": "Move to project",
+    "mergedArchived": "“{{title}}” was merged and archived."
   },
   "sectionMenu": {
     "title": "New section",

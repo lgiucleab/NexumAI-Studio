@@ -313,6 +313,10 @@
     },
     "policy": {
       "denied": "你的组织不允许此操作。"
+    },
+    "link": {
+      "unknown": "此应用无法打开该链接。",
+      "too_long": "该链接中的文字太长。"
     }
   },
   "clients": {
@@ -625,7 +629,9 @@
         "found_other": "在此电脑上找到 {{count}} 个聊天。原件保持不变。",
         "done_one": "已导入 {{count}} 个聊天",
         "done_other": "已导入 {{count}} 个聊天"
-      }
+      },
+      "archiveOnMerge": "拉取请求合并后归档聊天",
+      "archiveOnMergeDescription": "可以撤销。其文件绝不会被删除。"
     },
     "pet": {
       "title": "宠物",
@@ -1540,6 +1546,17 @@
       "pause": "暂停",
       "goOn": "继续",
       "remove": "移除目标"
+    },
+    "readAloud": "朗读",
+    "stopReading": "停止朗读",
+    "link": {
+      "title": "这段文字来自一个链接",
+      "read": "发送前请先阅读。",
+      "otherProject": "这里没有 {{repo}} 项目，请同时检查所选项目。",
+      "clear": "清除",
+      "noProject": "请先添加项目，然后再次打开链接。",
+      "removed_one": "已移除 {{count}} 个隐藏字符。",
+      "removed_other": "已移除 {{count}} 个隐藏字符。"
     }
   },
   "panes": {
@@ -2742,7 +2759,8 @@
     "loseTitle": "这些独立副本中有其他地方没有的工作，将会丢失：",
     "loseUnknown": "无法检查更改",
     "writeTitle": "编写新标题",
-    "moveToProject": "移到项目"
+    "moveToProject": "移到项目",
+    "mergedArchived": "“{{title}}”已合并并归档。"
   },
   "sectionMenu": {
     "title": "新建分区",

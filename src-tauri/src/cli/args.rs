@@ -61,6 +61,10 @@ pub enum Command {
     Status,
     /// The app was started again: the open one shows its window. Not in the help.
     Show,
+    /// The app was started again to open one of its links. Not in the help.
+    Link {
+        url: String,
+    },
     Projects,
     Worktrees {
         project: Option<String>,
@@ -183,6 +187,7 @@ pub fn parse(args: &[String]) -> Result<(Command, bool), String> {
     let command = match (group.as_str(), action.as_str()) {
         ("status", _) => Command::Status,
         ("show", _) => Command::Show,
+        ("link", _) => Command::Link { url: action },
         ("projects", "list") => Command::Projects,
         ("worktree", "list") => Command::Worktrees {
             project: w.value("project"),

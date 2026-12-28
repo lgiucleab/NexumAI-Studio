@@ -313,6 +313,10 @@
     },
     "policy": {
       "denied": "你的組織不允許此操作。"
+    },
+    "link": {
+      "unknown": "此應用程式無法開啟該連結。",
+      "too_long": "該連結中的文字太長。"
     }
   },
   "clients": {
@@ -625,7 +629,9 @@
         "found_other": "在此電腦上找到 {{count}} 個聊天。原件保持不變。",
         "done_one": "已匯入 {{count}} 個聊天",
         "done_other": "已匯入 {{count}} 個聊天"
-      }
+      },
+      "archiveOnMerge": "拉取請求合併後封存聊天",
+      "archiveOnMergeDescription": "可以復原。其檔案絕不會被刪除。"
     },
     "pet": {
       "title": "寵物",
@@ -1540,6 +1546,17 @@
       "pause": "暫停",
       "goOn": "繼續",
       "remove": "移除目標"
+    },
+    "readAloud": "朗讀",
+    "stopReading": "停止朗讀",
+    "link": {
+      "title": "這段文字來自一個連結",
+      "read": "傳送前請先閱讀。",
+      "otherProject": "這裡沒有 {{repo}} 專案，請同時檢查所選專案。",
+      "clear": "清除",
+      "noProject": "請先新增專案，然後再次開啟連結。",
+      "removed_one": "已移除 {{count}} 個隱藏字元。",
+      "removed_other": "已移除 {{count}} 個隱藏字元。"
     }
   },
   "panes": {
@@ -2742,7 +2759,8 @@
     "loseTitle": "這些獨立副本中有其他地方沒有的工作，將會遺失：",
     "loseUnknown": "無法檢查變更",
     "writeTitle": "撰寫新標題",
-    "moveToProject": "移到專案"
+    "moveToProject": "移到專案",
+    "mergedArchived": "「{{title}}」已合併並封存。"
   },
   "sectionMenu": {
     "title": "新增區段",

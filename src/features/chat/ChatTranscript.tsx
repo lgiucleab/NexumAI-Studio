@@ -78,6 +78,8 @@ type Props = {
   onTryAgain?: (message: Extract<Item, { kind: 'user' }>) => void
   /** Draws an MCP App's page; absent = this place shows none (the phone, side chats). */
   renderApp?: (app: Extract<Item, { kind: 'app' }>) => ReactNode
+  /** Draws "Read aloud" under an answer; absent = this place has none (the phone). */
+  renderAloud?: (key: string, text: string) => ReactNode
   /** Find in chat (⌘F); absent = this chat has none. */
   find?: Find
 } & Pick<Parameters<typeof PermissionCard>[0], 'onAnswer' | 'onPlan'>
@@ -97,6 +99,7 @@ function Entry({
   onSendAgain,
   retry,
   renderApp,
+  renderAloud,
   live,
   last,
   rise
@@ -158,6 +161,7 @@ function Entry({
               ms={last.ms}
               onReply={onReply && (() => onReply({ own: false, text: item.text }))}
               onFork={onFork && (() => onFork(item.key))}
+              aloud={renderAloud?.(item.key, item.text)}
             />
           )}
         </div>
@@ -224,6 +228,7 @@ export function ChatTranscript({
   onSendAgain,
   onTryAgain,
   renderApp,
+  renderAloud,
   find
 }: Props) {
   const { t } = useTranslation()
@@ -428,6 +433,7 @@ export function ChatTranscript({
                       : undefined
                   }
                   renderApp={renderApp}
+                  renderAloud={renderAloud}
                   live={item.key === liveKey}
                   last={last.get(item.key)}
                   rise={item.key === risen}

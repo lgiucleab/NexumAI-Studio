@@ -3,6 +3,7 @@
  * line under a message that may not have been read before Stop.
  */
 import { Copy, GitFork, Reply } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../components/ui/button'
 import { copyText } from '../../lib/toast'
@@ -23,6 +24,8 @@ export function AnswerActions(p: {
   ms: number | null
   onReply?: () => void
   onFork?: () => void
+  /** The button that reads it aloud. */
+  aloud?: ReactNode
 }) {
   const { t } = useTranslation()
   return (
@@ -31,6 +34,7 @@ export function AnswerActions(p: {
         <Copy aria-hidden />
         {t('chat.copy')}
       </Button>
+      {p.aloud}
       {p.onReply && (
         <Button variant="ghost" size="xs" onClick={p.onReply}>
           <Reply aria-hidden />

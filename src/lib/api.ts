@@ -46,6 +46,7 @@ import type {
   Account,
   AccountStatus,
   AgentInfo,
+  AppLink,
   BranchPr,
   MergeMethod,
   PrStack,
@@ -222,6 +223,7 @@ export type {
   CommandSource,
   Account,
   LineCount,
+  AppLink,
   BranchPr,
   CheckRun,
   MergeMethod,
@@ -1290,6 +1292,8 @@ export const scmPrInfo = (target: GitTarget) =>
 /** The repository's open pull requests, by branch. */
 export const scmOpenPrs = (target: GitTarget) =>
   call<BranchPr[]>('scm_open_prs', z.array(s.branchPrSchema), target)
+/** The link the app was opened with, once (`links.rs`). */
+export const linkTake = () => call<AppLink | null>('link_take', s.appLinkSchema.nullable())
 /** The end of a failed check's log; `url` is its GitHub Actions job's page. */
 export const scmCheckLog = (target: GitTarget, url: string) =>
   call<string>('scm_check_log', z.string(), { ...target, url })

@@ -313,6 +313,10 @@
     },
     "policy": {
       "denied": "Votre organisation ne le permet pas."
+    },
+    "link": {
+      "unknown": "Cette application ne peut pas ouvrir ce lien.",
+      "too_long": "Le texte de ce lien est trop long."
     }
   },
   "clients": {
@@ -625,7 +629,9 @@
         "found_other": "{{count}} conversations trouvées sur cet ordinateur. Les originaux restent tels quels.",
         "done_one": "{{count}} conversation importée",
         "done_other": "{{count}} conversations importées"
-      }
+      },
+      "archiveOnMerge": "Archiver un chat quand sa pull request est fusionnée",
+      "archiveOnMergeDescription": "Vous pouvez l'annuler. Ses fichiers ne sont jamais supprimés."
     },
     "pet": {
       "title": "Compagnon",
@@ -1540,6 +1546,17 @@
       "pause": "Mettre en pause",
       "goOn": "Continuer",
       "remove": "Retirer l'objectif"
+    },
+    "readAloud": "Lire à voix haute",
+    "stopReading": "Arrêter la lecture",
+    "link": {
+      "title": "Ce texte vient d'un lien",
+      "read": "Lisez-le avant de l'envoyer.",
+      "otherProject": "Aucun projet ici n'est {{repo}}, vérifiez donc aussi le projet.",
+      "clear": "Effacer",
+      "noProject": "Ajoutez d'abord un projet, puis rouvrez le lien.",
+      "removed_one": "{{count}} caractère caché a été retiré.",
+      "removed_other": "{{count}} caractères cachés ont été retirés."
     }
   },
   "panes": {
@@ -2743,7 +2760,8 @@
     "loseTitle": "Ces copies séparées contiennent du travail qui n’existe nulle part ailleurs. Il sera perdu :",
     "loseUnknown": "Impossible de vérifier les modifications",
     "writeTitle": "Écrire un nouveau titre",
-    "moveToProject": "Déplacer vers un projet"
+    "moveToProject": "Déplacer vers un projet",
+    "mergedArchived": "« {{title}} » a été fusionné et archivé."
   },
   "sectionMenu": {
     "title": "Nouvelle section",

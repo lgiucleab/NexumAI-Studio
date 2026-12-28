@@ -34,6 +34,7 @@ pub mod issues;
 pub mod keep_awake;
 mod keys;
 pub mod layouts;
+pub mod links;
 pub mod login;
 pub mod market;
 pub mod market_commands;
@@ -86,8 +87,9 @@ pub fn run() {
     cli::offer();
     install_tls_provider();
     let quiet = std::env::args().any(|a| a == login::QUIET);
+    let link = std::env::args().find(|a| links::is_link(a));
     // Not while developing, beside the installed app.
-    if !cfg!(debug_assertions) && cli::client::open_already(quiet) {
+    if !cfg!(debug_assertions) && cli::client::open_already(quiet, link.as_deref()) {
         return;
     }
     tauri::Builder::default()
@@ -121,6 +123,7 @@ pub fn run() {
         .on_menu_event(app_menu::on_event)
         .on_window_event(windows::on_event)
         .manage(windows::Starts::default())
+        .manage(links::Waiting::default())
         .manage(adapters::pty::PtyService::default())
         .manage(background::Background::default())
         .manage(market::service::MarketState::default())
@@ -175,6 +178,9 @@ pub fn run() {
             keep_awake::start(app.handle());
             cleanup::commands::start(app.handle());
             cli::server::start(app.handle());
+            if let Some(url) = link {
+                links::open(app.handle(), url);
+            }
             if !quiet {
                 windows::window_show(app.handle().clone(), windows::MAIN.into())
                     .map_err(|e| e.message)?;
@@ -289,6 +295,7 @@ pub fn run() {
             windows::window_open,
             windows::window_start,
             windows::window_show,
+            links::link_take,
             telemetry::commands::telemetry_status,
             telemetry::commands::telemetry_set,
             telemetry::commands::telemetry_reset_id,
@@ -598,6 +605,12 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|app, event| {
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Opened { urls } = &event
+                && let Some(url) = urls.iter().find(|u| links::is_link(u.as_str()))
+            {
+                links::open(app, url.to_string());
+            }
             // A click on the Dock's icon while the window is hidden.
             #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Reopen {

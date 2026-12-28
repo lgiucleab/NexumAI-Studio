@@ -154,6 +154,13 @@ async fn work(
                 json: json!({}),
             })
         }
+        Command::Link { url } => {
+            crate::links::open(app, url);
+            Ok(Answer {
+                text: String::new(),
+                json: json!({}),
+            })
+        }
         Command::Tasks {
             source,
             mine,

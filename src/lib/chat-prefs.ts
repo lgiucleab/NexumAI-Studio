@@ -19,6 +19,8 @@ export type ChatPrefs = {
   resumeAfterRestart: boolean
   /** After how many idle minutes an agent is stopped; 0 = never. */
   stopIdleAfter: number
+  /** A chat goes to Archived once its pull request is merged. */
+  archiveOnMerge: boolean
   /** After its first reply a chat gets a title written by its agent. */
   writeTitles: boolean
   /** Who writes titles, commit messages, pull requests and summaries; null = the chat's own CLI. */
@@ -44,6 +46,7 @@ const DEFAULTS: ChatPrefs = {
   continueAfterReset: true,
   resumeAfterRestart: true,
   stopIdleAfter: 30,
+  archiveOnMerge: false,
   writeTitles: true,
   writer: null,
   speechModel: '',

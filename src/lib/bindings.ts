@@ -244,6 +244,18 @@ export type ApiError = {
 /**  The icons there are. */
 export type AppIcon = "default" | "mono" | "light";
 
+/**  What a link asks for. */
+export type AppLink = {
+	/**  The message to write, without the characters nobody can see. */
+	prompt: string,
+	/**  How many of those were taken out of it. */
+	removed: number,
+	/**  The repository it names, as `owner/name` or an address. */
+	repo: string | null,
+	/**  The project here with that repository. */
+	projectId: string | null,
+};
+
 /**
  *  A saved attachment, as stored on the user message. `path` is the copy in
  *  Nexum's data folder; it is left out of sync, so other devices get none.

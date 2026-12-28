@@ -115,6 +115,17 @@ export function ChatSection() {
           />
         </SettingRow>
         <SettingRow
+          id="archiveOnMerge"
+          title={t('settings.chat.archiveOnMerge')}
+          description={t('settings.chat.archiveOnMergeDescription')}
+        >
+          <Switch
+            aria-label={t('settings.chat.archiveOnMerge')}
+            checked={prefs.archiveOnMerge}
+            onCheckedChange={(archiveOnMerge) => setChatPrefs({ archiveOnMerge })}
+          />
+        </SettingRow>
+        <SettingRow
           id="writeTitles"
           title={t('settings.chat.writeTitles')}
           description={t('settings.chat.writeTitlesDescription')}

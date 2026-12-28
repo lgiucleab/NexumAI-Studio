@@ -130,6 +130,19 @@ export function fillComposer(id: string, text: string, attach?: string[], first 
   return !!detail.received
 }
 
+/** `text` without the paragraph `added`; as it is when that was changed since. */
+export function without(text: string, added: string): string {
+  if (text === added) {
+    return ''
+  }
+  const [before, after] = [`${added}\n\n`, `\n\n${added}`]
+  return text.startsWith(before)
+    ? text.slice(before.length)
+    : text.endsWith(after)
+      ? text.slice(0, -after.length)
+      : text
+}
+
 /** Takes back what `fillComposer` added, unless the user has changed the text since. */
 export function dropFromComposer(id: string, text: string, attach: string[]) {
   const detail: MentionDetail = { id, text, attach, drop: true }

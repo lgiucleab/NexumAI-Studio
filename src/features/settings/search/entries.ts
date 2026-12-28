@@ -98,6 +98,12 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
       keywords: ['crash', 'quit', 'continue']
     },
     {
+      id: 'archiveOnMerge',
+      title: 'settings.chat.archiveOnMerge',
+      description: 'settings.chat.archiveOnMergeDescription',
+      keywords: ['crash', 'quit', 'continue']
+    },
+    {
       id: 'writeTitles',
       title: 'settings.chat.writeTitles',
       description: 'settings.chat.writeTitlesDescription',

@@ -82,7 +82,8 @@ import {
   withChats,
   type HashRow,
   type MentionDetail,
-  type Token
+  type Token,
+  without
 } from './mentions'
 import { ModelMenu } from './ModelMenu'
 import { defaultModel, displayModel } from './modelName'
@@ -388,7 +389,7 @@ export function Composer(p: ComposerProps) {
       detail.received = true
       const { path, text: added, attach: paths = [] } = detail
       if (detail.drop) {
-        setText((t) => (t === added ? '' : t))
+        setText((t) => without(t, added ?? ''))
         const gone = (a: Pending) => 'path' in a.source && paths.includes(a.source.path)
         setAttached((now) => ({ ...now, pending: now.pending.filter((a) => !gone(a)) }))
         return

@@ -313,6 +313,10 @@
     },
     "policy": {
       "denied": "Kuruluşunuz buna izin vermiyor."
+    },
+    "link": {
+      "unknown": "Bu uygulama o bağlantıyı açamaz.",
+      "too_long": "O bağlantıdaki metin çok uzun."
     }
   },
   "clients": {
@@ -625,7 +629,9 @@
         "found_other": "Bu bilgisayarda {{count}} sohbet bulundu. Asılları olduğu gibi kalır.",
         "done_one": "{{count}} sohbet içe aktarıldı",
         "done_other": "{{count}} sohbet içe aktarıldı"
-      }
+      },
+      "archiveOnMerge": "Pull request'i birleştirilen sohbeti arşivle",
+      "archiveOnMergeDescription": "Geri alabilirsin. Dosyaları asla silinmez."
     },
     "pet": {
       "title": "Evcil hayvan",
@@ -1540,6 +1546,17 @@
       "pause": "Duraklat",
       "goOn": "Devam et",
       "remove": "Hedefi kaldır"
+    },
+    "readAloud": "Sesli oku",
+    "stopReading": "Okumayı durdur",
+    "link": {
+      "title": "Bu metin bir bağlantıdan geldi",
+      "read": "Göndermeden önce oku.",
+      "otherProject": "Burada {{repo}} projesi yok, projeyi de kontrol et.",
+      "clear": "Temizle",
+      "noProject": "Önce bir proje ekle, sonra bağlantıyı yeniden aç.",
+      "removed_one": "{{count}} gizli karakter kaldırıldı.",
+      "removed_other": "{{count}} gizli karakter kaldırıldı."
     }
   },
   "panes": {
@@ -2743,7 +2760,8 @@
     "loseTitle": "Bu ayrı kopyalarda başka hiçbir yerde olmayan çalışmalar var. Kaybolacaklar:",
     "loseUnknown": "Değişiklikler denetlenemedi",
     "writeTitle": "Yeni başlık yaz",
-    "moveToProject": "Projeye taşı"
+    "moveToProject": "Projeye taşı",
+    "mergedArchived": "“{{title}}” birleştirildi ve arşivlendi."
   },
   "sectionMenu": {
     "title": "Yeni bölüm",

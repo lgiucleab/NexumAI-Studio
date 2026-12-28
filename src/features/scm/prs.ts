@@ -1,12 +1,18 @@
 /**
  * The open pull requests of the projects on screen, by branch, for the red chip on a chat's row
- * (Phase 4 §6.4.1). One `gh` call per project a minute while the window is visible.
+ * (Phase 4 §6.4.1). One `gh` call per project a minute while the window is visible. When the user
+ * wants it, a chat whose pull request was merged goes to Archived.
  */
 import { useEffect } from 'react'
+import { toast } from 'sonner'
 import { create } from 'zustand'
 import * as api from '../../lib/api'
 import type { PrInfo } from '../../lib/api'
-import { useApp } from '../../stores/app'
+import i18n from '../../i18n'
+import { useChatPrefs } from '../../lib/chat-prefs'
+import { isMain } from '../../lib/windowLabel'
+import { isWorking, useApp } from '../../stores/app'
+import { useFollowUps, waiting } from '../../stores/followUps'
 
 /** How often they are read, and how long a project gh refused (not on GitHub, signed out) waits. */
 const EVERY_MS = 60_000
@@ -35,8 +41,54 @@ async function readPrs(id: string): Promise<void> {
     const list = await api.scmOpenPrs({ projectId: id })
     const prs = Object.fromEntries(list.map((x) => [x.branch, x.pr]))
     usePrs.setState((s) => ({ byProject: { ...s.byProject, [id]: prs } }))
+    if (isMain && useChatPrefs.getState().archiveOnMerge) {
+      await archiveMerged(id, prs)
+    }
   } catch {
     wait.set(id, Date.now() + AFTER_ERROR_MS)
+  }
+}
+
+/** The chats without an open pull request that were asked about: once is enough until one opens. */
+const asked = new Set<string>()
+/** The chats archived here before: one the user took back is left alone, also after a restart. */
+const DONE_KEY = 'nexum.archivedOnMerge'
+
+/** Archives the project's chats whose pull request was merged. */
+async function archiveMerged(id: string, open: Record<string, PrInfo>): Promise<void> {
+  const done: string[] = JSON.parse(localStorage.getItem(DONE_KEY) ?? '[]')
+  for (const chat of useApp.getState().sessions[id] ?? []) {
+    if (!chat.branch || chat.archivedAt !== null || done.includes(chat.id)) {
+      continue
+    }
+    if (open[chat.branch]) {
+      asked.delete(chat.id)
+      continue
+    }
+    /** One at work, or with messages to send, is looked at again in a minute. */
+    const busy = () =>
+      isWorking(useApp.getState(), chat) ||
+      waiting(useFollowUps.getState().list, chat.id).length > 0
+    if (asked.has(chat.id) || busy()) {
+      continue
+    }
+    const pr = await api.scmPrInfo({ sessionId: chat.id })
+    // A message may have been sent while gh answered.
+    if (pr?.state === 'merged' && busy()) {
+      continue
+    }
+    asked.add(chat.id)
+    if (pr?.state !== 'merged') {
+      continue
+    }
+    done.push(chat.id)
+    localStorage.setItem(DONE_KEY, JSON.stringify(done))
+    const archive = (archived: boolean) => useApp.getState().updateSession(chat.id, { archived })
+    await archive(true)
+    toast(i18n.t('chatMenu.mergedArchived', { title: chat.title }), {
+      duration: 10_000,
+      action: { label: i18n.t('rewind.undo'), onClick: () => void archive(false) }
+    })
   }
 }
 

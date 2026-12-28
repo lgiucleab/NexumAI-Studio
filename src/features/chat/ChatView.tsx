@@ -44,6 +44,10 @@ import { DetailsCard, useBeside } from './DetailsCard'
 import { SessionTabItems } from '../panes/SessionTabItems'
 import { useChatAppearance } from '../../lib/chat-appearance'
 import { useTerminalTheme } from '../../lib/terminal/colors'
+import { forgetLink } from './appLink'
+import { LinkBand } from './LinkBand'
+import { ReadButton } from './ReadButton'
+import { stopReading } from './readAloud'
 import { GoalBand } from './GoalBand'
 import { useHashRows } from './hashRows'
 import { needPrs } from '../scm/prs'
@@ -258,6 +262,8 @@ export function ChatView({ content, compact, top }: Props) {
   // In a split, only the focused pane's chat takes the shortcuts.
   const focused = focusedContent(state)
   const takesKeys = !compact || (focused?.kind === 'session' && focused.id === sessionId)
+  // Leaving the chat stops the reading.
+  useEffect(() => () => stopReading(session?.id ?? 'none'), [session?.id])
   const hashRows = useHashRows(session?.projectId ?? draftProject, session?.id)
   const root = useRef<HTMLDivElement>(null)
   const find = useFindKey(root, takesKeys && !!sessionId)
@@ -586,6 +592,11 @@ export function ChatView({ content, compact, top }: Props) {
                         )
                       : undefined
                   }
+                  renderAloud={
+                    session
+                      ? (key, text) => <ReadButton id={`${session.id}:${key}`} text={text} />
+                      : undefined
+                  }
                   onRewind={
                     session && !remote && !handingOff
                       ? (key) => {
@@ -715,6 +726,7 @@ export function ChatView({ content, compact, top }: Props) {
           onSend={(text) => void send({ sessionId: session.id }, text, [])}
         />
       )}
+      {content.kind === 'draft' && <LinkBand projectId={content.projectId} />}
       {!cli && !remote && !inCompare && (
         <Composer
           followUps={followUps}
@@ -752,6 +764,9 @@ export function ChatView({ content, compact, top }: Props) {
             // Used once, or it would be back after a look at another tab. Before the send, which
             // takes a while: what is typed and left meanwhile stays.
             state.clearPrefill(composerId)
+            if (content.kind === 'draft') {
+              forgetLink(content.projectId)
+            }
             return send(
               content.kind === 'draft'
                 ? { draftProjectId: content.projectId }

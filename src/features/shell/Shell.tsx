@@ -38,6 +38,7 @@ import { startBots } from '../bots/says'
 import { startBuffers } from '../files/closing'
 import { UnsavedDialog } from '../files/UnsavedDialog'
 import { usePrRefresh } from '../scm/prs'
+import { useLinkOpening } from '../chat/appLink'
 import { Titlebar } from './Titlebar'
 import { WindowButtons } from './WindowButtons'
 import { QuitDialog } from '../quit/QuitDialog'
@@ -49,6 +50,7 @@ export function Shell({ main }: { main: ReactNode }) {
   const { t } = useTranslation()
   useGitRefresh()
   usePrRefresh()
+  useLinkOpening()
   // Update by itself shortly after launch, once startup work has settled; a window
   // left open for days looks again every 6 hours and offers the banner.
   // The keep-awake choice reaches the backend even with the status bar hidden.

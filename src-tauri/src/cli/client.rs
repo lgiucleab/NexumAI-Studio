@@ -62,10 +62,14 @@ pub(super) fn ask(data: &Path, args: Vec<String>) -> Result<Reply, String> {
     })
 }
 
-/// Whether the app is open already; then it shows its window, unless this start is a quiet one.
+/// Whether the app is open already; then it shows its window, unless this start is a quiet one, and
+/// takes the link this start came with.
 /// Two apps at once would work on the same chats.
-pub fn open_already(quiet: bool) -> bool {
-    let words = vec![if quiet { "status" } else { "show" }.to_string()];
+pub fn open_already(quiet: bool, link: Option<&str>) -> bool {
+    let words = match link {
+        Some(url) => vec!["link".into(), url.into()],
+        None => vec![if quiet { "status" } else { "show" }.to_string()],
+    };
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || tx.send(ask(&data_dir(), words)));
     // One that hangs must not keep the user from a new one.
