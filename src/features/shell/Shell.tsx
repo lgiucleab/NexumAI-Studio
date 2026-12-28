@@ -17,6 +17,7 @@ import { useBreakpoint } from '../../lib/breakpoint'
 import { RightPanel } from '../changes/RightPanel'
 import { useGitRefresh } from '../changes/useGitRefresh'
 import { focusedContent, useApp } from '../../stores/app'
+import { usePartKeys } from './parts'
 import { useSidebarShortcut } from '../sidebar/SidebarToggle'
 import { useSettings } from '../../stores/settings'
 import { useSidebar } from '../../stores/sidebar'
@@ -74,6 +75,7 @@ export function Shell({ main }: { main: ReactNode }) {
   const phone = useBreakpoint() === 'phone'
   const [drawer, setDrawer] = useState(false)
   useSidebarShortcut()
+  usePartKeys()
   // Leaving phone width closes the drawer, so it does not reopen when the window narrows again.
   if (!phone && drawer) {
     setDrawer(false)
@@ -129,6 +131,8 @@ export function Shell({ main }: { main: ReactNode }) {
             the frame's left edge when no sidebar shows (Orca's [data-shell-card] rules). */}
           <main
             data-workspace-shell-content
+            data-part
+            tabIndex={-1}
             className={cn(
               'relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-b-(--shell-card-radius) border border-t-0 border-border bg-background',
               rightOpen && 'rounded-br-none border-r-0',

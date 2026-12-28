@@ -62,6 +62,8 @@ export function TermRow({
         draggable
         onDragStart={onDragStart}
         onClick={onOpen}
+        data-chat-row
+        aria-current={active || undefined}
         className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-left"
       >
         <span

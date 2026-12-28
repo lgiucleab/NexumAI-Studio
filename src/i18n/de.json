@@ -915,7 +915,8 @@
     "menu": "Menü öffnen",
     "navigation": "Navigation",
     "getHelp": "Hilfe holen",
-    "details": "Details für einen Fehlerbericht"
+    "details": "Details für einen Fehlerbericht",
+    "panel": "Rechter Bereich"
   },
   "statusBar": {
     "label": "Statusleiste",
@@ -1557,7 +1558,13 @@
       "noProject": "Füge zuerst ein Projekt hinzu und öffne den Link dann erneut.",
       "removed_one": "{{count}} verstecktes Zeichen wurde entfernt.",
       "removed_other": "{{count}} versteckte Zeichen wurden entfernt."
-    }
+    },
+    "announce": {
+      "ready": "Antwort fertig",
+      "asks": "Bittet um Erlaubnis",
+      "failed": "Fehlgeschlagen"
+    },
+    "messages": "Nachrichten"
   },
   "panes": {
     "terminal": "Terminal",
@@ -4615,7 +4622,9 @@
       "hardReload": "Seite ohne Cache neu laden",
       "devtools": "Entwicklertools",
       "saveDraft": "Nachricht als Entwurf speichern",
-      "hidePersonal": "Persönliche Angaben aus- oder einblenden"
+      "hidePersonal": "Persönliche Angaben aus- oder einblenden",
+      "nextPart": "Nächster Fensterbereich",
+      "previousPart": "Vorheriger Fensterbereich"
     },
     "file": "Tastenkürzel-Datei",
     "add": "Taste hinzufügen"
@@ -4699,5 +4708,9 @@
     "waiting": "Warten auf dich",
     "open": "NexumAI Studio öffnen",
     "quit": "Beenden"
+  },
+  "markdown": {
+    "done": "Erledigt",
+    "open": "Offen"
   }
 }

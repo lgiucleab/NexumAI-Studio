@@ -915,7 +915,8 @@
     "menu": "Abrir menú",
     "navigation": "Navegación",
     "getHelp": "Obtener ayuda",
-    "details": "Detalles para informar del error"
+    "details": "Detalles para informar del error",
+    "panel": "Panel derecho"
   },
   "statusBar": {
     "label": "Barra de estado",
@@ -1557,7 +1558,13 @@
       "noProject": "Añade primero un proyecto y vuelve a abrir el enlace.",
       "removed_one": "Se quitó {{count}} carácter oculto.",
       "removed_other": "Se quitaron {{count}} caracteres ocultos."
-    }
+    },
+    "announce": {
+      "ready": "Respuesta lista",
+      "asks": "Pide permiso",
+      "failed": "Falló"
+    },
+    "messages": "Mensajes"
   },
   "panes": {
     "terminal": "Terminal",
@@ -4615,7 +4622,9 @@
       "hardReload": "Recargar la página sin caché",
       "devtools": "Herramientas de desarrollo",
       "saveDraft": "Guardar el mensaje como borrador",
-      "hidePersonal": "Ocultar o mostrar datos personales"
+      "hidePersonal": "Ocultar o mostrar datos personales",
+      "nextPart": "Parte siguiente de la ventana",
+      "previousPart": "Parte anterior de la ventana"
     },
     "file": "Archivo de atajos",
     "add": "Añadir una tecla"
@@ -4699,5 +4708,9 @@
     "waiting": "Te esperan",
     "open": "Abrir NexumAI Studio",
     "quit": "Salir"
+  },
+  "markdown": {
+    "done": "Hecho",
+    "open": "Por hacer"
   }
 }

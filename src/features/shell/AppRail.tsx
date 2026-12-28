@@ -78,7 +78,8 @@ function RailButton({
         <button
           type="button"
           {...props}
-          aria-label={label}
+          // What is seen comes first: people who speak to the computer say it.
+          aria-label={label.includes(text) ? label : `${text}: ${label}`}
           aria-current={active ? 'page' : undefined}
           className={cn(
             'flex w-16 shrink-0 flex-col items-center gap-0.5 rounded-lg pt-1.5 pb-1 text-[11px] leading-4 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',

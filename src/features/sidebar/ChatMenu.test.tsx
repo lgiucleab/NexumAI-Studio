@@ -227,3 +227,13 @@ test('a chat moves to another project; one with its own copy of the files cannot
   fireEvent.click(screen.getByRole('menuitem', { name: 'api' }))
   expect(moveChat).toHaveBeenCalledWith('s1', 'p2')
 })
+
+test('F2 on the row renames the chat', () => {
+  render(
+    <ChatMenu session={session('s1')}>
+      <button type="button">row</button>
+    </ChatMenu>
+  )
+  fireEvent.keyDown(screen.getByRole('button', { name: 'row' }), { key: 'F2' })
+  expect(screen.getByRole('dialog', { name: en.chatMenu.renameTitle })).toBeVisible()
+})

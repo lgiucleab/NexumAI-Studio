@@ -135,6 +135,8 @@ export function SessionRow({
     <button
       type="button"
       onClick={onSelect}
+      data-chat-row
+      aria-current={active || undefined}
       aria-pressed={selected || undefined}
       title={[
         t(`clients.${session.client}`),

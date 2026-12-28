@@ -24,6 +24,8 @@ const TABLE = [
   ['settings', 'window', 'app', 'CmdOrCtrl+,'],
   ['sidebar', 'most', 'app', 'CmdOrCtrl+B'],
   ['rightPanel', 'panels', 'app', null],
+  ['nextPart', 'window', 'app', 'F6'],
+  ['previousPart', 'window', 'app', 'Shift+F6'],
   ['find', 'window', 'app', 'CmdOrCtrl+F'],
   ['zoomIn', 'window', 'app', 'CmdOrCtrl+='],
   ['zoomOut', 'window', 'app', 'CmdOrCtrl+-'],

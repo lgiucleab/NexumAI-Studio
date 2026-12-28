@@ -45,7 +45,8 @@ Add as many accounts as you have. Signing in to Claude takes one click and your 
 - Close the app and your agents and terminals keep running. An agent that needs your permission waits for you. (Off by default on Windows, where it is new. **Quit Completely** stops everything.)
 - Terminals have quick commands, a shell history per project, file paths you can click, and a floating window over any screen. Colors can come from Ghostty or Warp.
 - Chats, terminals, files and the browser go side by side, stacked, or in a window of their own.
-- You can dictate. Speech becomes text on your computer, with a model you choose to download.
+- You can dictate. Speech becomes text on your computer, with a model you choose to download, and you can teach it the words it hears wrong. Answers can be read aloud with your computer's own voices.
+- Attach files with `@` and other chats with `#`, move a chat to another agent, and bring in the chats you already have in Claude Code and Codex.
 - ⌘K / Ctrl+K finds any chat, file or action.
 
 ### Code and review
@@ -63,7 +64,7 @@ Add as many accounts as you have. Signing in to Claude takes one click and your 
 
 - Each chat can work in its own git worktree, so agents don't step on each other.
 - A coordinator splits a goal and starts its own workers, and you see what each one is doing or asking.
-- **Compare** asks two agents the same thing and lets you keep the better answer.
+- **Compare** asks two to six agents the same thing and lets you keep the better answer.
 - Messages wait in a queue until a limit resets, and automations run prompts on a schedule.
 - Issues and pull requests from GitHub, GitLab, Linear and Jira are in one place, and any issue can start a worktree.
 
@@ -82,6 +83,7 @@ Add as many accounts as you have. Signing in to Claude takes one click and your 
 
 - One list of MCP servers for all your agents, and skills you can share with a link.
 - The `nexum` command starts worktrees and chats from a terminal, and agents can use it too.
+- A `nexumai:new?prompt=…&repo=owner/name` link opens the app with a message already written. Nothing is sent until you send it.
 - Themes from a git repository or a folder, in Orca's format, and shortcuts you can change in the settings or in `keybindings.json`.
 - Notifications only when an agent needs you or something failed, with a sound for each kind and mute per chat.
 - A list of the processor and memory each chat and terminal uses, with a button to end one.

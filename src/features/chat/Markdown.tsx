@@ -6,6 +6,7 @@ import 'katex/dist/katex.min.css'
 import { memo, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import { MermaidDiagram } from '../../components/diagrams'
+import { TaskBox } from '../../components/TaskBox'
 import { CHAT_REMARK_PLUGINS, chatRehypePlugins } from '../../lib/markdown/plugins'
 import { highlightCodeSpans } from '../../lib/syntax/code-highlight'
 import {
@@ -68,6 +69,7 @@ function CodePre({ children }: { children?: ReactNode }) {
 
 const components: Components = {
   pre: CodePre,
+  input: TaskBox,
   code({ children }) {
     return (
       <code className="rounded-[5px] bg-code px-1 py-px font-mono text-(length:--chat-code-font-size)">

@@ -915,7 +915,8 @@
     "menu": "開啟選單",
     "navigation": "導覽",
     "getHelp": "取得協助",
-    "details": "用於錯誤回報的詳細資訊"
+    "details": "用於錯誤回報的詳細資訊",
+    "panel": "右側面板"
   },
   "statusBar": {
     "label": "狀態列",
@@ -1557,7 +1558,13 @@
       "noProject": "請先新增專案，然後再次開啟連結。",
       "removed_one": "已移除 {{count}} 個隱藏字元。",
       "removed_other": "已移除 {{count}} 個隱藏字元。"
-    }
+    },
+    "announce": {
+      "ready": "回答已就緒",
+      "asks": "請求許可",
+      "failed": "失敗"
+    },
+    "messages": "訊息"
   },
   "panes": {
     "terminal": "終端機",
@@ -4608,7 +4615,9 @@
       "hardReload": "不使用快取重新載入",
       "devtools": "開發人員工具",
       "saveDraft": "將訊息儲存為草稿",
-      "hidePersonal": "隱藏或顯示個人資訊"
+      "hidePersonal": "隱藏或顯示個人資訊",
+      "nextPart": "視窗的下一部分",
+      "previousPart": "視窗的上一部分"
     },
     "file": "快速鍵檔案",
     "add": "新增快速鍵"
@@ -4692,5 +4701,9 @@
     "waiting": "等待你處理",
     "open": "開啟 NexumAI Studio",
     "quit": "結束"
+  },
+  "markdown": {
+    "done": "已完成",
+    "open": "待辦"
   }
 }

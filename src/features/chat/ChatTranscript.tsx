@@ -386,6 +386,11 @@ export function ChatTranscript({
     <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
       <div
         ref={attach}
+        // Reached by keyboard, to scroll it.
+        data-part
+        tabIndex={0}
+        role="region"
+        aria-label={t('chat.messages')}
         onScroll={(e) => {
           if (Date.now() < gliding.current) {
             return

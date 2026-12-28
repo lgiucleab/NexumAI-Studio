@@ -915,7 +915,8 @@
     "menu": "메뉴 열기",
     "navigation": "탐색",
     "getHelp": "도움 받기",
-    "details": "버그 신고용 세부 정보"
+    "details": "버그 신고용 세부 정보",
+    "panel": "오른쪽 패널"
   },
   "statusBar": {
     "label": "상태 표시줄",
@@ -1557,7 +1558,13 @@
       "noProject": "먼저 프로젝트를 추가한 뒤 링크를 다시 여세요.",
       "removed_one": "숨은 문자 {{count}}개를 제거했습니다.",
       "removed_other": "숨은 문자 {{count}}개를 제거했습니다."
-    }
+    },
+    "announce": {
+      "ready": "답변 준비됨",
+      "asks": "권한을 요청함",
+      "failed": "실패함"
+    },
+    "messages": "메시지"
   },
   "panes": {
     "terminal": "터미널",
@@ -4608,7 +4615,9 @@
       "hardReload": "캐시 없이 새로 고침",
       "devtools": "개발자 도구",
       "saveDraft": "메시지를 초안으로 저장",
-      "hidePersonal": "개인 정보 숨기기 또는 표시"
+      "hidePersonal": "개인 정보 숨기기 또는 표시",
+      "nextPart": "창의 다음 영역",
+      "previousPart": "창의 이전 영역"
     },
     "file": "단축키 파일",
     "add": "키 추가"
@@ -4692,5 +4701,9 @@
     "waiting": "응답 대기 중",
     "open": "NexumAI Studio 열기",
     "quit": "종료"
+  },
+  "markdown": {
+    "done": "완료",
+    "open": "할 일"
   }
 }

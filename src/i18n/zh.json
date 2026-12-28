@@ -915,7 +915,8 @@
     "menu": "打开菜单",
     "navigation": "导航",
     "getHelp": "获取帮助",
-    "details": "用于错误报告的详细信息"
+    "details": "用于错误报告的详细信息",
+    "panel": "右侧面板"
   },
   "statusBar": {
     "label": "状态栏",
@@ -1557,7 +1558,13 @@
       "noProject": "请先添加项目，然后再次打开链接。",
       "removed_one": "已移除 {{count}} 个隐藏字符。",
       "removed_other": "已移除 {{count}} 个隐藏字符。"
-    }
+    },
+    "announce": {
+      "ready": "回答已就绪",
+      "asks": "请求许可",
+      "failed": "失败"
+    },
+    "messages": "消息"
   },
   "panes": {
     "terminal": "终端",
@@ -4608,7 +4615,9 @@
       "hardReload": "不使用缓存重新加载",
       "devtools": "开发者工具",
       "saveDraft": "将消息保存为草稿",
-      "hidePersonal": "隐藏或显示个人信息"
+      "hidePersonal": "隐藏或显示个人信息",
+      "nextPart": "窗口的下一部分",
+      "previousPart": "窗口的上一部分"
     },
     "file": "快捷键文件",
     "add": "添加快捷键"
@@ -4692,5 +4701,9 @@
     "waiting": "等待你处理",
     "open": "打开 NexumAI Studio",
     "quit": "退出"
+  },
+  "markdown": {
+    "done": "已完成",
+    "open": "待办"
   }
 }

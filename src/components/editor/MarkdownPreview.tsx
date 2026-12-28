@@ -25,6 +25,7 @@ import {
   isPierreHighlightsReady,
   subscribePierreHighlightsReady
 } from '../../lib/syntax/pierre-loader'
+import { TaskBox } from '../TaskBox'
 import { loadProjectImage } from './markdown/images'
 import { onLinkClick } from './markdown/links'
 import './markdown/markdown-preview.css'
@@ -139,6 +140,7 @@ function imageComponents(target: GitTarget, path: string): Components {
         fallback
       )
     },
+    input: TaskBox,
     img: ({ src, alt, title }) => (
       <ProjectImage target={target} path={path} src={String(src ?? '')} alt={alt} title={title} />
     )

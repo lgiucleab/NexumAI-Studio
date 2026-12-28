@@ -45,7 +45,8 @@ Añade todas las cuentas que tengas. Para entrar en Claude basta un clic y tu na
 - Cierra la app y tus agentes y terminales siguen en marcha. Un agente que necesita tu permiso te espera. (Desactivado de entrada en Windows, donde es nuevo. **Salir por completo** lo detiene todo).
 - Las terminales tienen comandos rápidos, un historial de la shell por proyecto, rutas de archivos en las que puedes hacer clic y una ventana flotante sobre cualquier pantalla. Los colores pueden venir de Ghostty o Warp.
 - Los chats, las terminales, los archivos y el navegador se colocan lado a lado, apilados o en su propia ventana.
-- Puedes dictar. La voz se convierte en texto en tu ordenador, con un modelo que tú decides descargar.
+- Puedes dictar. La voz se convierte en texto en tu ordenador, con un modelo que tú decides descargar, y puedes enseñarle las palabras que oye mal. Las respuestas se pueden leer en voz alta con las voces de tu propio ordenador.
+- Adjunta archivos con `@` y otros chats con `#`, pasa un chat a otro agente y trae los chats que ya tienes en Claude Code y Codex.
 - ⌘K / Ctrl+K encuentra cualquier chat, archivo o acción.
 
 ### Código y revisión
@@ -63,7 +64,7 @@ Añade todas las cuentas que tengas. Para entrar en Claude basta un clic y tu na
 
 - Cada chat puede trabajar en su propio git worktree, así que los agentes no se pisan.
 - Un coordinador divide un objetivo y pone en marcha a sus propios trabajadores, y ves qué hace o pregunta cada uno.
-- **Comparar** pregunta lo mismo a dos agentes y te deja quedarte con la mejor respuesta.
+- **Comparar** pregunta lo mismo a entre dos y seis agentes y te deja quedarte con la mejor respuesta.
 - Los mensajes esperan en cola hasta que se renueva un límite, y las automatizaciones ejecutan mensajes con un horario.
 - Las incidencias y pull requests de GitHub, GitLab, Linear y Jira están en un solo sitio, y cualquier incidencia puede iniciar un worktree.
 
@@ -82,6 +83,7 @@ Añade todas las cuentas que tengas. Para entrar en Claude basta un clic y tu na
 
 - Una sola lista de servidores MCP para todos tus agentes, y skills que puedes compartir con un enlace.
 - El comando `nexum` crea worktrees y chats desde una terminal, y los agentes también pueden usarlo.
+- Un enlace `nexumai:new?prompt=…&repo=owner/name` abre la app con un mensaje ya escrito. No se envía nada hasta que tú lo haces.
 - Temas de un repositorio de git o de una carpeta, en el formato de Orca, y atajos que cambias en los ajustes o en `keybindings.json`.
 - Notificaciones solo cuando un agente te necesita o algo ha fallado, con un sonido para cada tipo y silencio por chat.
 - Una lista del procesador y la memoria que usa cada chat y cada terminal, con un botón para terminarlos.

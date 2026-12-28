@@ -35,6 +35,7 @@ import { allTabs } from '../../stores/layout'
 import { NewTeamDialog } from '../teams/NewTeamDialog'
 import { TeamsSection, teamSessionIds } from '../teams/TeamsSection'
 import { dragContent } from '../panes/drag'
+import { onRowKey } from '../shell/parts'
 import { failed as turnFailed } from '../activity/threads'
 import { activity } from '../chat/activity'
 import { AgentRow, useAgentView } from '../chat/ActivityViews'
@@ -497,6 +498,10 @@ export function Sidebar() {
   // 268 px (200 at tablet width); fills the drawer at phone width. Collapsing sets the outer width to 0 at once (no animation).
   return (
     <aside
+      data-part
+      tabIndex={-1}
+      aria-label={t('shell.navigation')}
+      onKeyDown={onRowKey}
       inert={collapsed}
       className={cn(
         // On the shell frame: the workspace card's own border is the seam.

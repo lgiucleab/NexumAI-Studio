@@ -915,7 +915,8 @@
     "menu": "Menüyü aç",
     "navigation": "Gezinme",
     "getHelp": "Yardım al",
-    "details": "Hata bildirimi için ayrıntılar"
+    "details": "Hata bildirimi için ayrıntılar",
+    "panel": "Sağ panel"
   },
   "statusBar": {
     "label": "Durum çubuğu",
@@ -1557,7 +1558,13 @@
       "noProject": "Önce bir proje ekle, sonra bağlantıyı yeniden aç.",
       "removed_one": "{{count}} gizli karakter kaldırıldı.",
       "removed_other": "{{count}} gizli karakter kaldırıldı."
-    }
+    },
+    "announce": {
+      "ready": "Yanıt hazır",
+      "asks": "İzin istiyor",
+      "failed": "Başarısız"
+    },
+    "messages": "Mesajlar"
   },
   "panes": {
     "terminal": "Terminal",
@@ -4615,7 +4622,9 @@
       "hardReload": "Sayfayı önbelleksiz yenile",
       "devtools": "Geliştirici araçları",
       "saveDraft": "Mesajı taslak olarak kaydet",
-      "hidePersonal": "Kişisel bilgileri gizle veya göster"
+      "hidePersonal": "Kişisel bilgileri gizle veya göster",
+      "nextPart": "Pencerenin sonraki bölümü",
+      "previousPart": "Pencerenin önceki bölümü"
     },
     "file": "Kısayol dosyası",
     "add": "Tuş ekle"
@@ -4699,5 +4708,9 @@
     "waiting": "Seni bekliyor",
     "open": "NexumAI Studio'yu aç",
     "quit": "Çık"
+  },
+  "markdown": {
+    "done": "Yapıldı",
+    "open": "Yapılacak"
   }
 }

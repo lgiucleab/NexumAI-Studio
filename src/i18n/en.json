@@ -915,7 +915,8 @@
     "menu": "Open menu",
     "navigation": "Navigation",
     "getHelp": "Get help",
-    "details": "Details for a bug report"
+    "details": "Details for a bug report",
+    "panel": "Right panel"
   },
   "statusBar": {
     "label": "Status bar",
@@ -1557,7 +1558,13 @@
       "noProject": "Add a project first, then open the link again.",
       "removed_one": "{{count}} hidden character was removed.",
       "removed_other": "{{count}} hidden characters were removed."
-    }
+    },
+    "announce": {
+      "ready": "Answer ready",
+      "asks": "Asks for permission",
+      "failed": "Failed"
+    },
+    "messages": "Messages"
   },
   "panes": {
     "terminal": "Terminal",
@@ -4618,7 +4625,9 @@
       "hardReload": "Reload the page without the cache",
       "devtools": "Developer tools",
       "saveDraft": "Save the message as a draft",
-      "hidePersonal": "Hide or show personal details"
+      "hidePersonal": "Hide or show personal details",
+      "nextPart": "Next part of the window",
+      "previousPart": "Previous part of the window"
     },
     "file": "Shortcuts file",
     "add": "Add a key"
@@ -4702,5 +4711,9 @@
     "waiting": "Waiting for you",
     "open": "Open NexumAI Studio",
     "quit": "Quit"
+  },
+  "markdown": {
+    "done": "Done",
+    "open": "To do"
   }
 }

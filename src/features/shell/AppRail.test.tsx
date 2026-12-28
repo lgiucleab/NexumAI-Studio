@@ -104,7 +104,8 @@ test('the pinned pages follow Chats, in order, and open as the current page', ()
     en.rail.workspaces,
     en.rail.pages.activity,
     en.rail.pages.tasks,
-    en.rail.pages.automations,
+    // The short name that is seen, then the whole one.
+    `${en.rail.short.automations}: ${en.rail.pages.automations}`,
     en.rail.pages.compare,
     en.rail.pages.teams,
     en.rail.more

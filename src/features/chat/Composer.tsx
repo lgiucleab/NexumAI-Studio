@@ -933,6 +933,7 @@ export function Composer(p: ComposerProps) {
           ref={box}
           // Lets the chat's approval shortcuts tell the composer from other text fields.
           data-composer=""
+          data-part
           onPaste={(e) => {
             const files = e.clipboardData?.files
             if (!files || files.length === 0) {

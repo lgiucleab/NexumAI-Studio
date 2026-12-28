@@ -211,6 +211,9 @@ export function RightPanel() {
     // Opens and shuts at once, like the left sidebar and Claude's app: a width animation
     // reflows every frame and stutters in Windows' web view.
     <aside
+      data-part
+      tabIndex={-1}
+      aria-label={t('shell.panel')}
       inert={!open}
       style={{ width: open ? width : 0 }}
       className={cn(

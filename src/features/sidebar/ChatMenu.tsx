@@ -149,7 +149,9 @@ export function ChatMenu({
   return (
     <>
       <ContextMenu>
-        <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
+        <ContextMenuTrigger asChild onKeyDown={(e) => e.key === 'F2' && setDialog('rename')}>
+          {children}
+        </ContextMenuTrigger>
         {bulk ? (
           <BulkMenu chats={bulk} onDelete={() => setDialog('delete')} />
         ) : (

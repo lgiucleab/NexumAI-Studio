@@ -60,6 +60,8 @@ import { ChatEmpty } from './ChatEmpty'
 import { StartMore, StartTitle } from './StartScreen'
 import { ContinueHere } from './ContinueHere'
 import { PonytailBand } from './PonytailBand'
+import { failed as turnFailed } from '../activity/threads'
+import { Announcer } from './Announcer'
 import { questionsOf } from './questions'
 import type { RewindTarget } from './rewind'
 import { RewindDialog } from './RewindDialog'
@@ -505,6 +507,14 @@ export function ChatView({ content, compact, top }: Props) {
       className="@container/chat flex min-h-0 flex-1 flex-col"
       style={terminalColors}
     >
+      {session && (
+        <Announcer
+          chat={session.id}
+          running={running}
+          request={openRequest}
+          failed={turnFailed(session, sessionEvents)}
+        />
+      )}
       {/* A new chat has only its question and the message box. */}
       {!compact && !isDraft && (
         <ChatHeader

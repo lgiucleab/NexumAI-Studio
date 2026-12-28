@@ -68,8 +68,9 @@ export function TabStrip({ group, focused, top }: Props) {
       )}
     >
       <div
-        role="tablist"
-        aria-label={t('tabs.strip')}
+        // A draft has no tab yet, and a list of tabs must have one.
+        role={group.tabs.length > 0 ? 'tablist' : undefined}
+        aria-label={group.tabs.length > 0 ? t('tabs.strip') : undefined}
         data-tauri-drag-region={top || undefined}
         onDragOver={(e) => {
           if (isPaneDrag(e)) {

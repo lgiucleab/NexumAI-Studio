@@ -915,7 +915,8 @@
     "menu": "メニューを開く",
     "navigation": "ナビゲーション",
     "getHelp": "ヘルプを見る",
-    "details": "不具合報告用の詳細"
+    "details": "不具合報告用の詳細",
+    "panel": "右パネル"
   },
   "statusBar": {
     "label": "ステータスバー",
@@ -1557,7 +1558,13 @@
       "noProject": "先にプロジェクトを追加してから、もう一度リンクを開いてください。",
       "removed_one": "隠し文字を {{count}} 個取り除きました。",
       "removed_other": "隠し文字を {{count}} 個取り除きました。"
-    }
+    },
+    "announce": {
+      "ready": "回答ができました",
+      "asks": "許可を求めています",
+      "failed": "失敗しました"
+    },
+    "messages": "メッセージ"
   },
   "panes": {
     "terminal": "ターミナル",
@@ -4608,7 +4615,9 @@
       "hardReload": "キャッシュなしで再読み込み",
       "devtools": "開発者ツール",
       "saveDraft": "メッセージを下書きとして保存",
-      "hidePersonal": "個人情報を隠す/表示する"
+      "hidePersonal": "個人情報を隠す/表示する",
+      "nextPart": "ウィンドウの次の部分",
+      "previousPart": "ウィンドウの前の部分"
     },
     "file": "ショートカットファイル",
     "add": "キーを追加"
@@ -4692,5 +4701,9 @@
     "waiting": "あなたの返答待ち",
     "open": "NexumAI Studio を開く",
     "quit": "終了"
+  },
+  "markdown": {
+    "done": "完了",
+    "open": "未完了"
   }
 }

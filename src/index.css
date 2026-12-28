@@ -469,6 +469,12 @@ body {
   outline-offset: 2px;
 }
 
+/* A part of the window reached with F6 clips what is outside it, so its ring is inside. */
+:where([data-part]:not(textarea)):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
 /* Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.:
    the helper rules the ported components rely on, from here to "reduce motion". */
 
