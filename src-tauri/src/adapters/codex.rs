@@ -11,7 +11,7 @@ use super::{
 };
 use crate::accounts::claude::LaunchSpec;
 use crate::events::{
-    AgentEvent, BackgroundEnd, BackgroundKind, McpAppRef, PermissionDecision, UsageInfo,
+    AgentEvent, BackgroundEnd, BackgroundKind, GoalStep, McpAppRef, PermissionDecision, UsageInfo,
 };
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
@@ -334,8 +334,12 @@ fn route(wire: &Wire, state: &Mutex<State>, msg: &Value) -> Vec<AgentEvent> {
             .collect(),
         "turn/started" => {
             s.turn = params["turn"]["id"].as_str().map(String::from);
-            vec![]
+            vec![AgentEvent::TurnStarted]
         }
+        "thread/goal/updated" => serde_json::from_value(params["goal"].clone())
+            .map(|goal| vec![AgentEvent::Goal { goal: Some(goal) }])
+            .unwrap_or_default(),
+        "thread/goal/cleared" => vec![AgentEvent::Goal { goal: None }],
         "thread/tokenUsage/updated" => {
             let usage = &params["tokenUsage"];
             s.context = (
@@ -956,6 +960,26 @@ impl AgentSession for CodexSession {
         self.wire
             .write(&json!({"id": raw, "result": {"answers": given}}))
             .await
+    }
+
+    async fn goal(&mut self, step: GoalStep) -> Result<(), AdapterError> {
+        // Without its origin, Codex does not take it as the user's own word.
+        let mut params = json!({"threadId": self.thread(), "origin": "user"});
+        let method = match step {
+            GoalStep::Clear => "thread/goal/clear",
+            _ => "thread/goal/set",
+        };
+        match step {
+            GoalStep::Set(objective) => {
+                params["objective"] = json!(objective);
+                params["status"] = json!("active");
+            }
+            GoalStep::Pause => params["status"] = json!("paused"),
+            GoalStep::Resume => params["status"] = json!("active"),
+            GoalStep::Clear => {}
+        }
+        request(&self.wire, method, params).await?;
+        Ok(())
     }
 
     fn mcp(&self) -> Option<McpHandle> {

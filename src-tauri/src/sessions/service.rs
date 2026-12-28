@@ -13,7 +13,8 @@ use crate::adapters::{
     AdapterError, AgentAdapter, AgentSession, ClientKind, SpawnOptions, Spawned, Steer,
 };
 use crate::events::{
-    AgentEvent, McpAppRef, PLAN_TOOL, PermissionDecision, PlanAnswer, QUESTION_TOOL,
+    AgentEvent, GoalStatus, GoalStep, McpAppRef, PLAN_TOOL, PermissionDecision, PlanAnswer,
+    QUESTION_TOOL,
 };
 use crate::git::leftover::{self, KeptBranch};
 use crate::git::{self, worktree};
@@ -210,6 +211,8 @@ struct Live {
     app_calls: StdMutex<Vec<(String, Value)>>,
     /// The event pumps still running, so shutdown can wait for their last writes.
     pumps: StdMutex<Vec<tokio::task::JoinHandle<()>>>,
+    /// The CLI works towards a goal by itself: another turn follows the one that ends.
+    pursuing: std::sync::atomic::AtomicBool,
     /// The running CLI goes on without the app: how the next run finds it.
     kept: StdMutex<Option<kept::Hold>>,
 }
@@ -225,6 +228,7 @@ impl Live {
             sink: Default::default(),
             pending: Default::default(),
             generation: Default::default(),
+            pursuing: Default::default(),
             turns: Default::default(),
             steered: Default::default(),
             active: StdMutex::new(Instant::now()),
@@ -1257,7 +1261,33 @@ impl SessionService {
         on_event: EventSink,
     ) -> Result<(), ServiceError> {
         self.deliver(session_id, text, attachments, None, on_event)
-            .await
+            .await?;
+        // Sent as a message first, so a turn begins whatever the goal's fate; that turn takes it on.
+        if let Some(objective) = text.strip_prefix("/goal ") {
+            let step = GoalStep::Set(objective.trim().into());
+            if let Err(e) = self.goal(session_id, step).await {
+                let event = AgentEvent::Error {
+                    message: e.to_string(),
+                };
+                messages::append(&self.db, session_id, "system", &event)?;
+                self.live(session_id).emit(&event);
+            }
+        }
+        Ok(())
+    }
+
+    /// Changes the goal the session's running CLI works towards.
+    pub async fn goal(&self, session_id: Uuid, step: GoalStep) -> Result<(), ServiceError> {
+        let live = self.live(session_id);
+        let mut process = live.process.lock().await;
+        let p = process.as_mut().ok_or(ServiceError::NotFound(session_id))?;
+        Ok(p.goal(step).await?)
+    }
+
+    /// Whether the session's CLI goes on by itself after this turn.
+    pub fn pursues(&self, id: Uuid) -> bool {
+        let live = self.live.lock().unwrap().get(&id).cloned();
+        live.is_some_and(|l| l.pursuing.load(Ordering::SeqCst))
     }
 
     /// Sends waiting follow-ups as one message, in the order given, and drops
@@ -1930,6 +1960,11 @@ impl SessionService {
     /// Ends a session's CLI process; the next message resumes it.
     pub async fn stop(&self, session_id: Uuid) -> Result<(), ServiceError> {
         sessions::get(&self.db, session_id)?.ok_or(ServiceError::NotFound(session_id))?;
+        if self.pursues(session_id) {
+            // Else the next message would set it going again. Whatever it answers, it is stopped.
+            let pause = self.goal(session_id, GoalStep::Pause);
+            let _ = tokio::time::timeout(Duration::from_secs(1), pause).await;
+        }
         stop_live(&self.db, session_id, &self.live(session_id)).await
     }
 
@@ -2106,6 +2141,7 @@ fn let_go(db: &Db, id: Uuid, live: &Live) -> Result<(), ServiceError> {
     live.next_generation();
     live.turns.store(0, Ordering::SeqCst);
     live.pending.lock().unwrap().clear();
+    live.pursuing.store(false, Ordering::SeqCst);
     live.forget(db);
     sessions::set_status(db, id, SessionStatus::Stopped)?;
     Ok(())
@@ -2411,6 +2447,29 @@ impl Pump {
                     let _ = sessions::set_status(&self.db, id, SessionStatus::Idle);
                 }
             }
+            AgentEvent::TurnStarted => {
+                // One that nobody sent a message for: its end is waited for like any other.
+                let turns = &self.live.turns;
+                if self.current()
+                    && turns
+                        .compare_exchange(0, 1, Ordering::SeqCst, Ordering::SeqCst)
+                        .is_ok()
+                {
+                    let _ = sessions::set_status(&self.db, id, SessionStatus::Running);
+                    self.emit(&e);
+                }
+                return true;
+            }
+            AgentEvent::Goal { goal } => {
+                if self.current() {
+                    let on = goal
+                        .as_ref()
+                        .is_some_and(|g| g.status == GoalStatus::Active);
+                    self.live.pursuing.store(on, Ordering::SeqCst);
+                    self.emit(&e);
+                }
+                return true;
+            }
             AgentEvent::Idle => {
                 // Counted turns are left when a message joined the turn it was sent into.
                 if self.current() && self.live.turns.swap(0, Ordering::SeqCst) > 0 {
@@ -2440,6 +2499,7 @@ impl Pump {
                     };
                     let _ = sessions::set_status(&self.db, id, status);
                     process.take();
+                    self.live.pursuing.store(false, Ordering::SeqCst);
                     self.live.forget(&self.db);
                     self.live.pending.lock().unwrap().clear();
                     drop(process);

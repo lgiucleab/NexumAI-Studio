@@ -1333,7 +1333,8 @@
       "sideOff": "Envoyer plutôt dans ce chat",
       "sidePlaceholder": "Posez une question à part",
       "mcp": "Afficher les serveurs MCP de ce chat",
-      "clear": "L'agent oublie cette conversation et repart de zéro"
+      "clear": "L'agent oublie cette conversation et repart de zéro",
+      "goal": "Codex travaille jusqu'à ce que ce soit fait"
     },
     "find": {
       "label": "Rechercher dans le chat",
@@ -1526,6 +1527,19 @@
       "fresh": "Démarrer une nouvelle conversation",
       "freshHint": "{{agent}} reçoit un résumé de celle-ci. Cette conversation reste telle quelle.",
       "go": "Continuer"
+    },
+    "goal": {
+      "label": "Objectif",
+      "active": "En cours.",
+      "paused": "En pause.",
+      "blocked": "Ne peut pas continuer seul.",
+      "usageLimited": "Arrêté : limite d'utilisation atteinte.",
+      "budgetLimited": "Arrêté : budget de jetons épuisé.",
+      "complete": "Atteint.",
+      "used": "{{time}}, {{tokens}} jetons",
+      "pause": "Mettre en pause",
+      "goOn": "Continuer",
+      "remove": "Retirer l'objectif"
     }
   },
   "panes": {

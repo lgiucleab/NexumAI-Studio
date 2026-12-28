@@ -13,7 +13,7 @@ use nexum_lib::adapters::codex::CodexAdapter;
 use nexum_lib::adapters::pi::PiAdapter;
 use nexum_lib::adapters::{AccountRef, AgentAdapter, ClientKind, SpawnOptions, Spawned, Steer};
 use nexum_lib::attachments::AttachmentRef;
-use nexum_lib::events::{AgentEvent, PermissionDecision};
+use nexum_lib::events::{AgentEvent, Goal, GoalStatus, GoalStep, PermissionDecision};
 use nexum_lib::sessions::fork::Fork;
 use nexum_lib::sessions::service::{EventSink, SessionService};
 use nexum_lib::sessions::{self, NewSession, SessionStatus};
@@ -692,6 +692,79 @@ async fn a_rewound_codex_copy_ends_at_a_turn() {
     let log = std::fs::read_to_string(dir.path().join("stdin.log")).unwrap();
     assert!(log.contains(r#""method":"thread/fork""#), "{log}");
     assert!(log.contains(r#""lastTurnId":"t1""#), "{log}");
+}
+
+/// A Codex chat that starts working on "go" and is then given a goal, which `status` tells of.
+fn codex_goal(d: &std::path::Path, more: &str) -> String {
+    let mut all = recorded("codex/app_turn.jsonl", 3);
+    all.push(
+        r#"{"id":1,"result":{"turn":{"id":"t1","status":"inProgress","items":[]}}}
+{"method":"turn/started","params":{"threadId":"id-1","turn":{"id":"t1"}}}"#
+            .into(),
+    );
+    all.push(format!(
+        r#"{{"id":1,"result":{{}}}}
+{{"method":"thread/goal/updated","params":{{"threadId":"id-1","turnId":null,"goal":{{"threadId":"id-1","objective":"all green","status":"active","tokenBudget":null,"tokensUsed":84000,"timeUsedSeconds":720,"createdAt":1,"updatedAt":2}}}}}}{more}"#
+    ));
+    blocks(d, &all)
+}
+
+#[tokio::test]
+async fn codex_takes_a_goal_and_tells_how_it_goes() {
+    let d = tempfile::tempdir().unwrap();
+    let cleared = r#"
+{"method":"thread/goal/cleared","params":{"threadId":"id-1"}}"#;
+    let fixture = codex_goal(d.path(), cleared);
+    let (mut s, dir) = codex(&fixture, SpawnOptions::default()).await;
+    s.session.send_message("go", &[]).await.unwrap();
+    s.session
+        .goal(GoalStep::Set("all green".into()))
+        .await
+        .unwrap();
+    assert!(logged(dir.path(), r#""method":"thread/goal/set""#).await);
+    assert!(logged(dir.path(), r#""origin":"user""#).await);
+    let events = until(&mut s, |e| *e == AgentEvent::Goal { goal: None }).await;
+    let goal = Goal {
+        objective: "all green".into(),
+        status: GoalStatus::Active,
+        tokens_used: 84_000,
+        time_used_seconds: 720,
+    };
+    assert!(events.contains(&AgentEvent::Goal { goal: Some(goal) }));
+}
+
+/// Codex goes on by itself after the turn it was asked for: the chat is at work again, and Stop
+/// pauses the goal first.
+#[tokio::test]
+async fn a_goal_keeps_the_chat_at_work_until_stopped() {
+    let d = tempfile::tempdir().unwrap();
+    let more = r#"
+{"method":"turn/completed","params":{"threadId":"id-1","turn":{"id":"t1","status":"completed"}}}
+{"method":"turn/started","params":{"threadId":"id-1","turn":{"id":"t2"}}}"#;
+    let fixture = codex_goal(d.path(), more);
+    let (svc, db, id, dir) = service(ClientKind::Codex, &fixture);
+    let mut feed = svc.subscribe();
+    svc.send(id, "/goal all green", std::sync::Arc::new(|_| {}))
+        .await
+        .unwrap();
+    let wait = async { while feed.recv().await.unwrap().1 != AgentEvent::TurnStarted {} };
+    tokio::time::timeout(std::time::Duration::from_secs(10), wait)
+        .await
+        .expect("the second turn is told");
+    assert!(svc.pursues(id));
+    let status = || sessions::get(&db, id).unwrap().unwrap().status;
+    assert_eq!(status(), SessionStatus::Running);
+    svc.stop(id).await.unwrap();
+    assert!(!svc.pursues(id));
+    assert!(logged(dir.path(), r#""status":"paused""#).await);
+    assert_eq!(status(), SessionStatus::Stopped);
+    // Neither is part of the history.
+    let kept = nexum_lib::sessions::messages::list(&db, id).unwrap();
+    assert!(
+        !kept
+            .iter()
+            .any(|m| matches!(m.event, AgentEvent::TurnStarted | AgentEvent::Goal { .. }))
+    );
 }
 
 #[tokio::test]

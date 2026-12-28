@@ -309,6 +309,7 @@ fn changes_state(e: &AgentEvent) -> bool {
     matches!(
         e,
         AgentEvent::UserMessage { .. }
+            | AgentEvent::TurnStarted
             | AgentEvent::TurnEnd { .. }
             | AgentEvent::Idle
             | AgentEvent::PermissionRequest { .. }

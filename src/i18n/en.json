@@ -1333,7 +1333,8 @@
       "sideOff": "Send to this chat instead",
       "sidePlaceholder": "Ask a side question",
       "mcp": "Show this chat's MCP servers",
-      "clear": "The agent forgets this chat and starts fresh"
+      "clear": "The agent forgets this chat and starts fresh",
+      "goal": "Codex works until this is done"
     },
     "find": {
       "label": "Find in chat",
@@ -1526,6 +1527,19 @@
       "fresh": "Start a new chat",
       "freshHint": "{{agent}} gets a summary of this one. This chat stays as it is.",
       "go": "Go on"
+    },
+    "goal": {
+      "label": "Goal",
+      "active": "Working.",
+      "paused": "Paused.",
+      "blocked": "It can't go on alone.",
+      "usageLimited": "Stopped: the usage limit is reached.",
+      "budgetLimited": "Stopped: its token budget is used up.",
+      "complete": "Reached.",
+      "used": "{{time}}, {{tokens}} tokens",
+      "pause": "Pause",
+      "goOn": "Go on",
+      "remove": "Remove the goal"
     }
   },
   "panes": {

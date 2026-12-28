@@ -512,6 +512,10 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
         openTurns = 0
         exited = true
         break
+      case 'turn_started':
+        // Nobody sent a message for it: the agent goes on towards its goal.
+        openTurns = Math.max(1, openTurns)
+        break
       case 'idle':
         // A message that joined the running turn gets no end of its own.
         openTurns = 0

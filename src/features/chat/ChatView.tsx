@@ -44,6 +44,7 @@ import { DetailsCard, useBeside } from './DetailsCard'
 import { SessionTabItems } from '../panes/SessionTabItems'
 import { useChatAppearance } from '../../lib/chat-appearance'
 import { useTerminalTheme } from '../../lib/terminal/colors'
+import { GoalBand } from './GoalBand'
 import { useHashRows } from './hashRows'
 import { needPrs } from '../scm/prs'
 import { Composer, type Options } from './Composer'
@@ -668,6 +669,12 @@ export function ChatView({ content, compact, top }: Props) {
       {remote && !cli && <ContinueHere session={remote} />}
       {session && !cli && !remote && <LimitBar session={session} />}
       {session && !cli && !remote && <RestartBar session={session} />}
+      {session && !cli && !remote && (
+        <GoalBand
+          session={session}
+          onSend={(text) => void send({ sessionId: session.id }, text, [])}
+        />
+      )}
       {session && !cli && mcpFor === session.id && (
         <McpTray
           key={`mcp-${session.id}`}
@@ -792,6 +799,7 @@ export function ChatView({ content, compact, top }: Props) {
               ? () => void state.clearChat(session.id)
               : undefined
           }
+          goals={account?.client === 'codex' && !team}
           onSide={
             session && !phone
               ? (text, attachments) => state.askSide(session.id, text, attachments)

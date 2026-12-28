@@ -54,3 +54,15 @@ test('a file the agent opens where it is says so', async () => {
   render(<Composer {...props({ initialFiles: ['/u/report.xlsx', '/u/a.csv'] })} />)
   expect(await screen.findAllByText(en.chat.attach.inPlace)).toHaveLength(1)
 })
+
+test('/goal needs a goal and goes to an agent that can work towards one', async () => {
+  const onSend = vi.fn(async (_text: string) => true)
+  render(<Composer {...props({ onSend, goals: true })} />)
+  const box = screen.getByRole('textbox')
+  await userEvent.type(box, '/go{Enter}')
+  expect(box).toHaveValue('/goal ')
+  await userEvent.type(box, '{Enter}')
+  expect(onSend).not.toHaveBeenCalled()
+  await userEvent.type(box, 'all green{Enter}')
+  expect(onSend.mock.calls[0][0]).toBe('/goal all green')
+})

@@ -195,6 +195,8 @@ export type ComposerProps = {
   onMcp?: () => void
   /** `/clear`: the agent forgets the chat; absent = not now (it works). */
   onClear?: () => void
+  /** `/goal`: the agent can work by itself until a goal is reached. */
+  goals?: boolean
   /** `/btw` and `/side`: asks in a side chat; resolves false when it failed (the text is kept). */
   onSide?: (text: string, attachments: AttachmentSource[]) => Promise<boolean>
   /** The message being answered: its quote goes before the text (Phase 4 §6.2.7). */
@@ -486,7 +488,8 @@ export function Composer(p: ComposerProps) {
         ...(p.onFork ? (['fork'] as const) : []),
         ...(p.onSide ? (['btw', 'side'] as const) : []),
         ...(p.onMcp ? (['mcp'] as const) : []),
-        ...(p.onClear ? (['clear'] as const) : [])
+        ...(p.onClear ? (['clear'] as const) : []),
+        ...(p.goals ? (['goal'] as const) : [])
       ]
   const ownKey = own.join()
 
@@ -738,6 +741,9 @@ export function Composer(p: ComposerProps) {
       p.onClear?.()
       return
     }
+    if (own.includes('goal') && text.trim() === '/goal') {
+      return
+    }
     const files = pending.map((a) => a.source)
     if (editing) {
       await p.followUps?.onSave(editing.id, withChats(text, hash ?? []), files)
@@ -750,7 +756,9 @@ export function Composer(p: ComposerProps) {
           ? working.onQueue
           : p.onSend
     // A CLI command only works as the first word, so it goes without the quote.
-    const isCommand = names?.some((n) => text === `/${n}` || text.startsWith(`/${n} `))
+    const isCommand = [...(names ?? []), ...own].some(
+      (n) => text === `/${n}` || text.startsWith(`/${n} `)
+    )
     const message = isCommand ? text : withQuote(withChats(text, hash ?? []), reply)
     // Emptied now: a start can take half a minute, and what is typed meanwhile is the next message.
     setText('')

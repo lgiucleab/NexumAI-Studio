@@ -442,6 +442,7 @@ pub fn run() {
             commands::sessions_switch_account,
             commands::sessions_switch_client,
             commands::sessions_clear,
+            commands::sessions_goal,
             commands::import_scan,
             commands::import_chat,
             commands::sessions_move,

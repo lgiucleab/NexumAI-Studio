@@ -1333,7 +1333,8 @@
       "sideOff": "改为发送到此聊天",
       "sidePlaceholder": "另问一个问题",
       "mcp": "显示此聊天的 MCP 服务器",
-      "clear": "智能体会忘记此聊天并重新开始"
+      "clear": "智能体会忘记此聊天并重新开始",
+      "goal": "Codex 会一直工作到完成"
     },
     "find": {
       "label": "在聊天中查找",
@@ -1526,6 +1527,19 @@
       "fresh": "开始新聊天",
       "freshHint": "{{agent}} 会收到此聊天的摘要。此聊天保持不变。",
       "go": "继续"
+    },
+    "goal": {
+      "label": "目标",
+      "active": "进行中。",
+      "paused": "已暂停。",
+      "blocked": "无法独自继续。",
+      "usageLimited": "已停止：已达到用量上限。",
+      "budgetLimited": "已停止：令牌预算已用完。",
+      "complete": "已达成。",
+      "used": "{{time}}，{{tokens}} 个令牌",
+      "pause": "暂停",
+      "goOn": "继续",
+      "remove": "移除目标"
     }
   },
   "panes": {

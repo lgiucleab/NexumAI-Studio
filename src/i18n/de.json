@@ -1333,7 +1333,8 @@
       "sideOff": "Stattdessen an diesen Chat senden",
       "sidePlaceholder": "Nebenfrage stellen",
       "mcp": "MCP-Server dieses Chats anzeigen",
-      "clear": "Der Agent vergisst diesen Chat und fängt neu an"
+      "clear": "Der Agent vergisst diesen Chat und fängt neu an",
+      "goal": "Codex arbeitet, bis das erledigt ist"
     },
     "find": {
       "label": "Im Chat suchen",
@@ -1526,6 +1527,19 @@
       "fresh": "Einen neuen Chat beginnen",
       "freshHint": "{{agent}} bekommt eine Zusammenfassung von diesem. Dieser Chat bleibt, wie er ist.",
       "go": "Weiter"
+    },
+    "goal": {
+      "label": "Ziel",
+      "active": "Arbeitet.",
+      "paused": "Pausiert.",
+      "blocked": "Kommt allein nicht weiter.",
+      "usageLimited": "Angehalten: Nutzungslimit erreicht.",
+      "budgetLimited": "Angehalten: Token-Budget aufgebraucht.",
+      "complete": "Erreicht.",
+      "used": "{{time}}, {{tokens}} Tokens",
+      "pause": "Pausieren",
+      "goOn": "Weiter",
+      "remove": "Ziel entfernen"
     }
   },
   "panes": {

@@ -55,6 +55,7 @@ import type {
   UsageSnapshot
 } from '../lib/api'
 import { intoComposer } from '../features/chat/addToChat'
+import { noteGoal, pursues } from '../features/chat/goals'
 import { questionsOf } from '../features/chat/questions'
 import { fromStored, type TimedEvent } from '../features/chat/transcript'
 import { useReviewView } from '../features/review/view'
@@ -1438,7 +1439,10 @@ export const useApp = create<State & Actions>()((set, get) => {
       // A turn cut short by a limit was already announced by "Limit reached".
       const limited = limitedSessions.delete(sessionId)
       if (!event.is_error) {
-        notify('reply', i18n.t('queue.replyReady'), session.title, session)
+        // A step towards a goal is no answer yet.
+        if (!pursues(sessionId)) {
+          notify('reply', i18n.t('queue.replyReady'), session.title, session)
+        }
       } else if (!limited) {
         notify('failure', i18n.t('notify.failedTitle', { account }), session.title, session)
       }
@@ -1504,6 +1508,10 @@ export const useApp = create<State & Actions>()((set, get) => {
     if (event.type === 'cli_view') {
       return
     }
+    if (event.type === 'goal') {
+      noteGoal(sessionId, event.goal)
+      return
+    }
     if (heard && !(sessionId in get().events) && !loading.has(sessionId)) {
       // Its stored history has to come first, or opening the chat would show only what follows.
       if (isMain) {
@@ -1539,6 +1547,9 @@ export const useApp = create<State & Actions>()((set, get) => {
       if (isMain) {
         void read.then(() => goesOn(sessionId, event))
       }
+    }
+    if (event.type === 'turn_started') {
+      void refreshSessions(session.projectId, true)
     }
     if (event.type === 'turn_end' || event.type === 'exited') {
       void get().refreshAccount(session.accountId)

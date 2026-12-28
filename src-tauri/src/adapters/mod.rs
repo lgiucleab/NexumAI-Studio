@@ -25,7 +25,7 @@ pub mod pty;
 pub mod update;
 
 use crate::accounts::claude::LaunchSpec;
-use crate::events::{AgentEvent, PermissionDecision, PlanAnswer, UsageInfo};
+use crate::events::{AgentEvent, GoalStep, PermissionDecision, PlanAnswer, UsageInfo};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use std::ffi::OsString;
@@ -281,6 +281,10 @@ pub trait AgentSession: Send {
     /// Answers a `PermissionRequest` whose tool is `PLAN_TOOL`. Only Claude has it.
     async fn answer_plan(&mut self, id: &str, _answer: &PlanAnswer) -> Result<(), AdapterError> {
         Err(AdapterError::Protocol(format!("no open plan {id}")))
+    }
+    /// Sets, pauses, goes on with or removes the goal it works towards by itself. Only Codex has it.
+    async fn goal(&mut self, _step: GoalStep) -> Result<(), AdapterError> {
+        Err(AdapterError::Unsupported("goals"))
     }
     /// The CLI's MCP servers, for `/mcp`; `None` when it can't tell.
     fn mcp(&self) -> Option<mcp::McpHandle> {

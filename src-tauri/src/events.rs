@@ -175,9 +175,46 @@ pub enum AgentEvent {
     Cleared,
     /// The chat moved to another project; both by name. Produced by Nexum, stored in the history.
     Moved { from: String, to: String },
+    /// The agent began a turn. Never stored; the UI gets it only for a turn nobody sent a message
+    /// for, as when it works towards a goal.
+    TurnStarted,
+    /// What the agent works towards by itself (`/goal`), or that it is gone. Never stored.
+    Goal { goal: Option<Goal> },
     /// A line the adapter does not understand yet. Kept instead of dropped so a
     /// CLI upgrade that adds new event types never breaks a session.
     Unknown { raw: String },
+}
+
+/// A goal the agent goes on with, turn after turn, until it is reached.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Goal {
+    pub objective: String,
+    pub status: GoalStatus,
+    pub tokens_used: u64,
+    pub time_used_seconds: u64,
+}
+
+/// Where a goal stands, in Codex's words.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum GoalStatus {
+    Active,
+    Paused,
+    Blocked,
+    UsageLimited,
+    BudgetLimited,
+    Complete,
+}
+
+/// What to do with a chat's goal.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum GoalStep {
+    Set(String),
+    Pause,
+    Resume,
+    Clear,
 }
 
 /// Rate-limit windows reported by the CLI. Every field is optional because

@@ -1333,7 +1333,8 @@
       "sideOff": "改為傳送到此聊天",
       "sidePlaceholder": "另問一個問題",
       "mcp": "顯示此聊天的 MCP 伺服器",
-      "clear": "代理會忘記此聊天並重新開始"
+      "clear": "代理會忘記此聊天並重新開始",
+      "goal": "Codex 會一直工作到完成"
     },
     "find": {
       "label": "在聊天中尋找",
@@ -1526,6 +1527,19 @@
       "fresh": "開始新聊天",
       "freshHint": "{{agent}} 會收到此聊天的摘要。此聊天保持不變。",
       "go": "繼續"
+    },
+    "goal": {
+      "label": "目標",
+      "active": "進行中。",
+      "paused": "已暫停。",
+      "blocked": "無法獨自繼續。",
+      "usageLimited": "已停止：已達到用量上限。",
+      "budgetLimited": "已停止：權杖預算已用完。",
+      "complete": "已達成。",
+      "used": "{{time}}，{{tokens}} 個權杖",
+      "pause": "暫停",
+      "goOn": "繼續",
+      "remove": "移除目標"
     }
   },
   "panes": {

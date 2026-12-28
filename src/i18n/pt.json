@@ -1333,7 +1333,8 @@
       "sideOff": "Enviar para este chat em vez disso",
       "sidePlaceholder": "Faça uma pergunta à parte",
       "mcp": "Mostrar os servidores MCP deste chat",
-      "clear": "O agente esquece este chat e começa do zero"
+      "clear": "O agente esquece este chat e começa do zero",
+      "goal": "O Codex trabalha até isso estar pronto"
     },
     "find": {
       "label": "Buscar no chat",
@@ -1526,6 +1527,19 @@
       "fresh": "Começar um novo chat",
       "freshHint": "{{agent}} recebe um resumo deste. Este chat fica como está.",
       "go": "Continuar"
+    },
+    "goal": {
+      "label": "Objetivo",
+      "active": "Trabalhando.",
+      "paused": "Em pausa.",
+      "blocked": "Não consegue continuar sozinho.",
+      "usageLimited": "Parado: limite de uso atingido.",
+      "budgetLimited": "Parado: orçamento de tokens esgotado.",
+      "complete": "Alcançado.",
+      "used": "{{time}}, {{tokens}} tokens",
+      "pause": "Pausar",
+      "goOn": "Continuar",
+      "remove": "Remover o objetivo"
     }
   },
   "panes": {

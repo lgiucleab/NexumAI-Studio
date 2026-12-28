@@ -1,11 +1,12 @@
 /**
  * The composer's own `/` commands (Phase 4 §6.2.6): Nexum runs them, the agent never sees them.
  * `/plan` turns plan mode on, `/btw` and `/side` ask beside the chat, `/fork` copies the chat,
- * `/mcp` shows its MCP servers, `/clear` has the agent forget it.
+ * `/mcp` shows its MCP servers, `/clear` has the agent forget it, `/goal` has Codex work until it
+ * is reached.
  */
 
 /** One of Nexum's commands. */
-export type OwnCommand = 'plan' | 'fork' | 'btw' | 'side' | 'mcp' | 'clear'
+export type OwnCommand = 'plan' | 'fork' | 'btw' | 'side' | 'mcp' | 'clear' | 'goal'
 
 /** The command `text` starts with, once a space follows it, and what comes after. `/fork`,
  * `/clear` and `/mcp` take no text, so they only run when sent. */

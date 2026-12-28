@@ -112,6 +112,7 @@ import type {
   FileDiff,
   RefHit,
   GitStatus,
+  GoalStep,
   ItemsPage,
   JoinState,
   MarketAction,
@@ -309,6 +310,7 @@ export type {
   FileDiff,
   RefHit,
   GitStatus,
+  GoalStep,
   HandOver,
   Hunk,
   InstallFlow,
@@ -1075,6 +1077,9 @@ export const sessionsSwitchClient = (id: string, accountId: string, model: strin
   call<void>('sessions_switch_client', none, { id, accountId, model })
 /** "/clear": the agent forgets the chat; its messages stay. */
 export const sessionsClear = (id: string) => call<void>('sessions_clear', none, { id })
+/** Pauses, goes on with or removes the goal a chat's agent works towards by itself. */
+export const sessionsGoal = (id: string, step: GoalStep) =>
+  call<void>('sessions_goal', none, { id, step })
 /** The chats the user had with Claude Code or Codex outside this app, the last used first. */
 export const importScan = () => call<OldChat[]>('import_scan', z.array(s.oldChatSchema))
 /** Brings one of them in; its folder becomes a project if none has it. */

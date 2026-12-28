@@ -1333,7 +1333,8 @@
       "sideOff": "Bunun yerine bu sohbete gönder",
       "sidePlaceholder": "Ek bir soru sor",
       "mcp": "Bu sohbetin MCP sunucularını göster",
-      "clear": "Ajan bu sohbeti unutur ve sıfırdan başlar"
+      "clear": "Ajan bu sohbeti unutur ve sıfırdan başlar",
+      "goal": "Codex bu bitene kadar çalışır"
     },
     "find": {
       "label": "Sohbette bul",
@@ -1526,6 +1527,19 @@
       "fresh": "Yeni sohbet başlat",
       "freshHint": "{{agent}} bunun bir özetini alır. Bu sohbet olduğu gibi kalır.",
       "go": "Devam et"
+    },
+    "goal": {
+      "label": "Hedef",
+      "active": "Çalışıyor.",
+      "paused": "Duraklatıldı.",
+      "blocked": "Tek başına devam edemiyor.",
+      "usageLimited": "Durdu: kullanım sınırına ulaşıldı.",
+      "budgetLimited": "Durdu: token bütçesi bitti.",
+      "complete": "Ulaşıldı.",
+      "used": "{{time}}, {{tokens}} token",
+      "pause": "Duraklat",
+      "goOn": "Devam et",
+      "remove": "Hedefi kaldır"
     }
   },
   "panes": {

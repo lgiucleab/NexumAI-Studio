@@ -2319,6 +2319,16 @@ pub async fn sessions_clear(state: State<'_, AppState>, id: Uuid) -> Result<(), 
     Ok(state.ready()?.sessions.clear(id).await?)
 }
 
+/// Pauses, goes on with or removes the goal a chat's agent works towards.
+#[tauri::command]
+pub async fn sessions_goal(
+    state: State<'_, AppState>,
+    id: Uuid,
+    step: crate::events::GoalStep,
+) -> Result<(), ApiError> {
+    Ok(state.ready()?.sessions.goal(id, step).await?)
+}
+
 /// The chats the user had with Claude Code or Codex outside this app.
 #[tauri::command]
 pub async fn import_scan(

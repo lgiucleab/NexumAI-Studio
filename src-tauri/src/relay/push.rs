@@ -217,6 +217,17 @@ async fn tell(app: &AppHandle, r: &Ready, chat: Uuid, event: &AgentEvent) {
         if !phone.trusted() || heard.on_screen(phone.id, now) {
             continue;
         }
+        // A step towards a goal is no answer yet.
+        if matches!(
+            event,
+            AgentEvent::TurnEnd {
+                is_error: false,
+                ..
+            }
+        ) && r.sessions.pursues(chat)
+        {
+            continue;
+        }
         let Some(body) = line(&target.texts, event, |id| r.sessions.asks(chat, id)) else {
             continue;
         };

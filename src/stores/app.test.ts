@@ -1982,6 +1982,30 @@ test('a turn that fails right after a limit is reached sends one notification, n
   expect(calls.notify).toHaveLength(1)
 })
 
+test("a chat working towards a goal tells of its reply only when it is reached", async () => {
+  await liveS1()
+  const goal = (status: 'active' | 'complete') =>
+    channels[0].onmessage({
+      type: 'goal',
+      goal: { objective: 'all green', status, tokensUsed: 1, timeUsedSeconds: 1 }
+    })
+  const end = () =>
+    channels[0].onmessage({
+      type: 'turn_end',
+      cost_usd: null,
+      is_error: false,
+      duration_ms: null,
+      context_tokens: null,
+      context_window: null
+    })
+  goal('active')
+  end()
+  expect(calls.notify).toBeUndefined()
+  goal('complete')
+  end()
+  expect(calls.notify).toHaveLength(1)
+})
+
 test("a permission request whose turn ended before the delay doesn't notify", async () => {
   await liveS1()
   vi.useFakeTimers()
