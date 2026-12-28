@@ -23,6 +23,7 @@ use tokio_tungstenite::tungstenite::http::HeaderValue;
 use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
 use uuid::Uuid;
 
+use super::asks::{Asks, Changed, Kept};
 use super::crypto::{Dir, RelayKey, Replay};
 use super::phones;
 use super::protocol::{self, Desk};
@@ -82,6 +83,7 @@ pub struct PhoneControl {
     pub phones: Arc<Phones>,
     /// The chat last written in here, and whether it still is, for the phones.
     pub typing: watch::Sender<Option<(Uuid, bool)>>,
+    kept: Kept,
 }
 
 impl PhoneControl {
@@ -112,6 +114,7 @@ pub fn start_saved(app: &AppHandle) {
             app.state::<PhoneControl>().start(app.clone(), &phone);
         }
     }
+    let _ = super::asks::give_up(&ready.db);
     super::push::start(app.clone());
     super::commands::forget_soon(app.clone());
 }
@@ -393,6 +396,34 @@ impl Desk for AppDesk {
             .send_with(id, &text, Vec::new(), sink)
             .await
             .map_err(|e| ApiError::from(e).code)
+    }
+
+    async fn ask(&self, msg: &Value) -> Value {
+        let state = self.app.state::<AppState>();
+        let r = match &state.0 {
+            Ok(r) => r,
+            Err(e) => return json!({"error": e.code}),
+        };
+        let asks = Asks {
+            r,
+            kept: &self.app.state::<PhoneControl>().kept,
+            sink: &|chat| remote_sink(self.app.clone(), chat),
+            changed: &|what| {
+                let _ = match what {
+                    Changed::Chats(project) => self.app.emit("sessions://changed", project),
+                    // The windows read the queue again; the main one sends the next message if the
+                    // turn ended meanwhile.
+                    Changed::Queue(chat) => self
+                        .app
+                        .emit(
+                            "windows://follow-ups",
+                            json!({"from": "phone", "editing": null}),
+                        )
+                        .and_then(|()| self.app.emit_to("main", "windows://next", chat)),
+                };
+            },
+        };
+        asks.answer(msg).await
     }
 
     async fn answer(

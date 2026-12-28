@@ -60,10 +60,29 @@ pub fn waiting() -> Value {
 }
 
 /// The answer to a trusted phone's hello: the key it needs to ask for alerts, and whether this
-/// computer already has an address for them.
+/// computer already has an address for them. It also says that this computer answers `ask`.
 pub fn welcome(db: &crate::storage::Db, phone: i64) -> Value {
     let alerts = matches!(super::phones::get(db, phone), Ok(Some(p)) if p.push.is_some());
-    json!({"type": "welcome", "pushKey": super::push::public_key(db), "alerts": alerts})
+    json!({"type": "welcome", "computer": computer(), "pushKey": super::push::public_key(db), "alerts": alerts})
+}
+
+/// This computer's name, as its system has it ("MacBook-Pro"); empty when it can't be asked.
+fn computer() -> &'static str {
+    static NAME: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    NAME.get_or_init(|| {
+        let name = std::env::var("COMPUTERNAME").unwrap_or_else(|_| {
+            let out = std::process::Command::new("hostname").output();
+            out.map_or_else(
+                |_| String::new(),
+                |o| String::from_utf8_lossy(&o.stdout).into(),
+            )
+        });
+        name.trim()
+            .split('.')
+            .next()
+            .unwrap_or_default()
+            .to_string()
+    })
 }
 
 /// Where a `push` message says alerts go, as it is kept; `None` when it is malformed or not a
@@ -106,6 +125,8 @@ pub trait Desk: Send + Sync {
         request: String,
         answers: Vec<Vec<String>>,
     ) -> Result<(), String>;
+    /// Answers an `ask` message (see `asks`): `{"value": …}` or `{"error": <code>}`.
+    async fn ask(&self, msg: &Value) -> Value;
 }
 
 /// The `sessions` message: waiting ones first, then the newest, as the phone
@@ -116,7 +137,7 @@ pub fn session_list(mut all: Vec<Value>) -> Value {
 }
 
 /// The first of `items` that together fit in one frame.
-fn fitting(items: impl IntoIterator<Item = Value>) -> Vec<Value> {
+pub(super) fn fitting(items: impl IntoIterator<Item = Value>) -> Vec<Value> {
     let mut bytes = 0;
     items
         .into_iter()
@@ -150,9 +171,20 @@ pub async fn handle(desk: &dyn Desk, trusted: bool, msg: &Value) -> Vec<Value> {
     if let Some(id) = id()
         && !desk.controllable(id)
     {
-        return error("session.not_found".into());
+        return match msg.get("rid") {
+            Some(rid) => {
+                vec![json!({"type": "reply", "rid": rid, "error": "session.not_found"})]
+            }
+            None => error("session.not_found".into()),
+        };
     }
     match msg.get("type").and_then(Value::as_str) {
+        Some("ask") => {
+            let mut reply = desk.ask(msg).await;
+            reply["type"] = json!("reply");
+            reply["rid"] = msg["rid"].clone();
+            vec![reply]
+        }
         Some("sessions") => vec![session_list(desk.sessions())],
         Some("history") => {
             let Some(id) = id() else { return vec![] };
@@ -224,7 +256,7 @@ pub fn for_phone(event: &AgentEvent) -> Value {
 }
 
 /// Cuts every string inside `v` to `max` characters, adding `…`.
-fn trim_strings(v: &mut Value, max: usize) {
+pub(super) fn trim_strings(v: &mut Value, max: usize) {
     match v {
         Value::String(s) if s.chars().count() > max => {
             *s = s.chars().take(max).collect::<String>() + "…";
@@ -265,6 +297,9 @@ mod tests {
         async fn send(&self, id: Uuid, text: String) -> Result<(), String> {
             self.sent.lock().unwrap().push((id, text));
             self.fail.clone().map_or(Ok(()), Err)
+        }
+        async fn ask(&self, msg: &Value) -> Value {
+            json!({"value": msg["what"]})
         }
         async fn answer_question(
             &self,
@@ -313,6 +348,15 @@ mod tests {
             assert_eq!(handle(&f, true, &m).await, no, "{m}");
         }
         assert!(f.sent.lock().unwrap().is_empty() && f.answered.lock().unwrap().is_empty());
+        let ask = |id| json!({"type": "ask", "rid": "r", "what": "diff", "id": id});
+        assert_eq!(
+            handle(&f, true, &ask(HIDDEN)).await,
+            [json!({"type": "reply", "rid": "r", "error": "session.not_found"})]
+        );
+        assert_eq!(
+            handle(&f, true, &ask(ID)).await,
+            [json!({"type": "reply", "rid": "r", "value": "diff"})]
+        );
     }
 
     /// Before "Allow" on the computer, nothing goes out and nothing is done.
@@ -324,6 +368,7 @@ mod tests {
             json!({"type": "history", "id": ID}),
             json!({"type": "send", "id": ID, "text": "x"}),
             json!({"type": "answer", "id": ID, "requestId": "r", "decision": "allow"}),
+            json!({"type": "ask", "rid": "r", "what": "push", "id": ID}),
         ] {
             assert_eq!(handle(&f, false, &m).await, vec![waiting()], "{m}");
         }

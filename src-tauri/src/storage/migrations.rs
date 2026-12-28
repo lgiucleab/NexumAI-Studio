@@ -564,6 +564,14 @@ pub const MIGRATIONS: &[&str] = &[
         SELECT CAST(value AS TEXT), 'shared' FROM sync_secrets WHERE name = 'relay_key';
     DELETE FROM sync_secrets WHERE name IN ('relay_key', 'relay_replay_newest', 'relay_forget');
     "#,
+    // 44: what phones asked this computer to do, for a day, so nothing is done twice. Local only.
+    r#"
+    CREATE TABLE phone_asks (
+        rid TEXT PRIMARY KEY,           -- the id the phone gave it
+        at INTEGER NOT NULL,            -- Unix ms
+        answer TEXT                     -- JSON; NULL = still being done
+    );
+    "#,
 ];
 
 /// The schema version a fully migrated database has.
