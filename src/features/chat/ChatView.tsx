@@ -60,6 +60,7 @@ import { CompareDialog, CompareItem } from '../compare/CompareDialog'
 import { ChatFiles } from './chatFiles'
 import { openAt } from '../files/open'
 import { HandedOffNote } from './HandOff'
+import { SwitchDialog } from './SwitchDialog'
 import { LimitBar } from './LimitBar'
 import { McpApp } from './mcp-app/McpApp'
 import { McpTray } from './McpTray'
@@ -182,6 +183,8 @@ export function ChatView({ content, compact, top }: Props) {
   const [comparing, setComparing] = useState(false)
   // The chat whose `/mcp` list is open.
   const [mcpFor, setMcpFor] = useState<string | null>(null)
+  // The agent picked to go on with, until its dialog is answered.
+  const [switching, setSwitching] = useState<{ accountId: string; model?: string | null }>()
   const [rewinding, setRewinding] = useState<RewindTarget | null>(null)
   const phone = useBreakpoint() === 'phone'
   const draftProject = content.kind === 'draft' ? content.projectId : null
@@ -453,7 +456,9 @@ export function ChatView({ content, compact, top }: Props) {
       ? running || handingOff
         ? undefined
         : (accountId: string, model?: string | null) =>
-            void state.handOff(session.id, accountId, model)
+            accountOf(state, accountId)?.client === session.client
+              ? void state.handOff(session.id, accountId, model)
+              : setSwitching({ accountId, model })
       : (accountId: string, model?: string | null) => {
           if (host) {
             runOn(projectId!, { id: host.id, accountId })
@@ -669,6 +674,18 @@ export function ChatView({ content, compact, top }: Props) {
         />
       )}
       {session && !cli && !remote && <HandedOffNote session={session} />}
+      {session && switching && (
+        <SwitchDialog
+          from={session.client}
+          to={accountOf(state, switching.accountId)?.client ?? session.client}
+          onGo={(here) =>
+            here
+              ? void state.switchClient(session.id, switching.accountId, switching.model ?? null)
+              : void state.handOff(session.id, switching.accountId, switching.model)
+          }
+          onClose={() => setSwitching(undefined)}
+        />
+      )}
       {session && account?.client === 'claude' && !cli && !remote && !inCompare && (
         <PonytailBand
           sessionId={session.id}
@@ -763,6 +780,11 @@ export function ChatView({ content, compact, top }: Props) {
           onMcp={
             session && !phone && (session.client === 'claude' || session.client === 'codex')
               ? () => setMcpFor(session.id)
+              : undefined
+          }
+          onClear={
+            session && !phone && !running && !handingOff && !team && sentCount > 0
+              ? () => void state.clearChat(session.id)
               : undefined
           }
           onSide={

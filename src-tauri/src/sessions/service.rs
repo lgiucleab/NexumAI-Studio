@@ -90,6 +90,13 @@ pub enum ServiceError {
     /// The files as they were before the last message were not kept, or git cleared them away.
     #[error("no snapshot from before the last message")]
     NoSnapshot,
+    /// A team's agents and a coordinator's workers keep their agent, their project and what
+    /// they know.
+    #[error("the chat is part of a team")]
+    InTeam,
+    /// It works in a copy of its project's files, which can't go to another project.
+    #[error("the chat has its own copy of the files")]
+    OwnCopy,
 }
 
 impl From<Stopped> for ServiceError {
@@ -131,6 +138,8 @@ impl ServiceError {
             Self::JustRewound => "rewind.send_first",
             Self::NoFolder => "ssh.folder",
             Self::NoSnapshot => "review.no_copy",
+            Self::InTeam => "session.in_team",
+            Self::OwnCopy => "session.own_copy",
         }
     }
 }
@@ -317,6 +326,24 @@ const HISTORY_MAX: usize = 200_000;
 /// A stored history as plain "User:" / "Assistant:" text for the summary.
 /// Tool calls are named only: their inputs and outputs would crowd it out.
 pub(super) fn history_text(msgs: &[messages::StoredMessage]) -> String {
+    let out = whole_history(msgs);
+    // Cut on a char boundary so the tail stays valid UTF-8.
+    let start = out.len().saturating_sub(HISTORY_MAX);
+    let start = (start..=out.len())
+        .find(|&i| out.is_char_boundary(i))
+        .unwrap_or(0);
+    out[start..].to_string()
+}
+
+/// Whether [`history_text`] leaves nothing of `msgs` out.
+pub(super) fn history_fits(msgs: &[messages::StoredMessage]) -> bool {
+    whole_history(msgs).len() <= HISTORY_MAX
+}
+
+/// What was said since the agent last started fresh ("/clear").
+fn whole_history(msgs: &[messages::StoredMessage]) -> String {
+    let fresh = msgs.iter().rposition(|m| m.event == AgentEvent::Cleared);
+    let msgs = &msgs[fresh.map_or(0, |i| i + 1)..];
     let mut out = String::new();
     let mut last = "";
     for m in msgs {
@@ -332,13 +359,7 @@ pub(super) fn history_text(msgs: &[messages::StoredMessage]) -> String {
         }
         out.push_str(&text);
     }
-    let out = out.trim();
-    // Cut on a char boundary so the tail stays valid UTF-8.
-    let start = out.len().saturating_sub(HISTORY_MAX);
-    let start = (start..=out.len())
-        .find(|&i| out.is_char_boundary(i))
-        .unwrap_or(0);
-    out[start..].to_string()
+    out.trim().to_string()
 }
 
 /// What a title is written from: how the chat began and its latest messages.
@@ -1006,7 +1027,7 @@ impl SessionService {
 
     /// Summarizes `session_id`'s history with `account_id`'s CLI under `prompt`,
     /// and returns the summary below `prefix`; the run is listed as `kind`.
-    async fn summarize(
+    pub(super) async fn summarize(
         &self,
         session_id: Uuid,
         account_id: Uuid,
@@ -1570,7 +1591,14 @@ impl SessionService {
         }
         // Its worktree was deleted: a chat on a host goes on in the project's folder there.
         let host = accounts::get(&self.db, session.account_id)?.and_then(|a| a.host());
-        self.repo(session.project_id, host)
+        let dir = self.repo(session.project_id, host)?;
+        if !projects::get(&self.db, session.project_id)?.is_some_and(|p| p.scratch) {
+            return Ok(dir);
+        }
+        // Without a project, each chat has a folder of its own; a side chat is in its chat's.
+        let dir = dir.join(session.parent_session_id.unwrap_or(session.id).to_string());
+        std::fs::create_dir_all(&dir).map_err(StorageError::Io)?;
+        Ok(dir)
     }
 
     /// Answers a pending permission request; `AlwaysAllow` also stores a rule.

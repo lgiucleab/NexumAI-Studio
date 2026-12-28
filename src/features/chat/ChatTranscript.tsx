@@ -194,6 +194,10 @@ function Entry({
             : t('limit.usingLeft', { account: item.account, n: Math.round(item.left) })}
         </Divider>
       )
+    case 'cleared':
+      return <Divider>{t('chat.cleared')}</Divider>
+    case 'moved':
+      return <Divider>{t('chat.moved', { from: item.from, to: item.to })}</Divider>
     case 'cliView':
       return <TerminalDivider view={item} client={client} />
     case 'cliBack':

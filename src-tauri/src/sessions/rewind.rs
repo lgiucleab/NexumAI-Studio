@@ -65,11 +65,16 @@ pub(super) struct Undo {
     trees: Trees,
 }
 
-/// Starts a new conversation's first message after a rewind the CLI could not follow.
-const RECAP_PREFIX: &str = "This conversation was taken back to an earlier point. What was said up to there, as the user and you wrote it (tool calls are only named):";
+/// Starts the first message of a new conversation in a chat that has messages: after a rewind the
+/// CLI could not follow, or with another agent or project.
+const RECAP_PREFIX: &str = "This conversation goes on from an earlier one. What was said so far, as the user and the agent wrote it (tool calls are only named):";
 
 /// Starts a side chat whose CLI has no copy of the main chat.
 const SIDE_PREFIX: &str = "This is a side question about another conversation. What was said there so far, as the user and the agent wrote it (tool calls are only named):";
+
+/// Starts the summary a new agent gets when the chat is too long to be told as a whole.
+pub(super) const SUMMARY_PREFIX: &str =
+    "This conversation began with another agent. A summary of it:";
 
 /// Between that history and the user's new message.
 const RECAP_THEN: &str = "The user's new message:";
@@ -77,7 +82,13 @@ const RECAP_THEN: &str = "The user's new message:";
 /// `text` after the chat's history so far (the last stored message is `text` itself), or, in a
 /// side chat, after its main chat's.
 pub(super) fn recap(db: &Db, session_id: Uuid, text: &str) -> Result<String, StorageError> {
-    let main = sessions::local(db, session_id, Local::Recap)?.and_then(|v| v.parse().ok());
+    let kept = sessions::local(db, session_id, Local::Recap)?;
+    // A chat too long to be told as a whole was summed up instead (`restart`).
+    // shortcut: a message whose start failed is not told again; tell it too if that turns out to matter.
+    if let Some(summary) = kept.as_deref().filter(|v| v.starts_with(SUMMARY_PREFIX)) {
+        return Ok(format!("{summary}\n\n{RECAP_THEN}\n\n{text}"));
+    }
+    let main = kept.and_then(|v| v.parse().ok());
     let mut history = messages::list(db, main.unwrap_or(session_id))?;
     if main.is_none()
         && let Some(last) = history

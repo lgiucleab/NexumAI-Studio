@@ -3083,6 +3083,157 @@ async fn without_the_conversations_file_the_history_goes_as_text() {
     );
 }
 
+/// A chat with one finished turn, "hi".
+async fn talked(e: &Env) -> Session {
+    let s = e.session();
+    let (sink, got) = collector();
+    e.svc.send(s.id, "hi", sink).await.unwrap();
+    assert!(wait_for(&got, 20, turn_ended(1)).await);
+    s
+}
+
+/// Sends "go on" and returns the arguments the CLI was started with and all it was told.
+async fn go_on(e: &Env, s: &Session) -> (String, String) {
+    let (sink, got) = collector();
+    e.svc.send(s.id, "go on", sink).await.unwrap();
+    assert!(wait_for(&got, 20, turn_ended(1)).await);
+    let last = |p: &Path| {
+        let all = std::fs::read_to_string(p).unwrap();
+        all.lines().last().unwrap().to_string()
+    };
+    (last(&e.argv), last(&e.stdin))
+}
+
+#[tokio::test]
+async fn after_clear_the_agent_starts_fresh_and_never_hears_the_old_text() {
+    let e = env(&["multi_turn.jsonl"; 4]);
+    let s = talked(&e).await;
+    e.svc.clear(s.id).await.unwrap();
+    assert_eq!(kinds(&e.db, &s).last().unwrap(), "cleared");
+    let (argv, told) = go_on(&e, &s).await;
+    assert!(!argv.contains("--resume"), "{argv}");
+    assert!(!told.contains("User: hi"), "{told}");
+    // A later start from text begins after the line too.
+    let other = e.session().project_id;
+    e.svc.move_to(s.id, other).await.unwrap();
+    let (_, told) = go_on(&e, &s).await;
+    assert!(told.contains("User: go on"), "{told}");
+    assert!(!told.contains("User: hi"), "{told}");
+}
+
+#[tokio::test]
+async fn a_moved_chat_goes_on_in_the_other_projects_folder_from_its_text() {
+    let e = env(&["multi_turn.jsonl"; 2]);
+    let s = talked(&e).await;
+    let side = Fork {
+        side: Some("side".into()),
+        ..Fork::default()
+    };
+    let side = e.svc.fork(s.id, side).await.unwrap();
+    let to = e.session().project_id;
+    e.svc.move_to(s.id, to).await.unwrap();
+    let now = sessions::get(&e.db, s.id).unwrap().unwrap();
+    assert_eq!((now.project_id, &now.cli_session_id), (to, &None));
+    let side = sessions::get(&e.db, side.id).unwrap().unwrap();
+    assert_eq!(side.project_id, to);
+    let folder = projects::get(&e.db, to).unwrap().unwrap().path.unwrap();
+    assert_eq!(e.svc.work_dir(&now).unwrap(), folder);
+    assert_eq!(kinds(&e.db, &s).last().unwrap(), "moved");
+    let (argv, told) = go_on(&e, &s).await;
+    assert!(!argv.contains("--resume"), "{argv}");
+    assert!(told.contains("User: hi"), "{told}");
+}
+
+#[tokio::test]
+async fn a_chat_with_its_own_copy_or_at_work_or_in_a_team_stays() {
+    let e = env(&["hang"]);
+    let (s, other) = (e.session(), e.session());
+    let to = other.project_id;
+    e.db.with(|c| {
+        c.execute(
+            "UPDATE sessions SET worktree_path = '/x' WHERE id = ?1",
+            [other.id.to_string()],
+        )
+    })
+    .unwrap();
+    let r = e.svc.move_to(other.id, s.project_id).await;
+    assert_eq!(r.unwrap_err().code(), "session.own_copy");
+    let (sink, _) = collector();
+    e.svc.send(s.id, "hi", sink).await.unwrap();
+    assert_eq!(e.svc.clear(s.id).await.unwrap_err().code(), "session.busy");
+    let r = e.svc.move_to(s.id, to).await;
+    assert_eq!(r.unwrap_err().code(), "session.busy");
+    e.svc.stop(s.id).await.unwrap();
+    nexum_lib::teams::crew::join(&e.db, s.id, None).unwrap();
+    let r = e.svc.clear(s.id).await;
+    assert_eq!(r.unwrap_err().code(), "session.in_team");
+}
+
+#[tokio::test]
+async fn another_agent_goes_on_in_the_same_chat_with_its_own_options() {
+    let e = env(&["multi_turn.jsonl"; 2]);
+    let s = talked(&e).await;
+    let (effort, mode) = (Some("max".into()), Some("bypassPermissions".into()));
+    sessions::set_options(&e.db, s.id, None, effort, mode).unwrap();
+    let codex = accounts::create(&e.db, ClientKind::Codex, "C", "#fff", None).unwrap();
+    let model = Some("gpt".to_string());
+    e.svc
+        .switch_client(s.id, codex.id, model.clone())
+        .await
+        .unwrap();
+    let now = sessions::get(&e.db, s.id).unwrap().unwrap();
+    assert_eq!(
+        (now.client, now.account_id, now.model, now.effort),
+        (ClientKind::Codex, codex.id, model, None)
+    );
+    assert_eq!((now.permission_mode, now.cli_session_id), (None, None));
+    // The other CLI's conversation is no place to rewind to.
+    let left: i64 =
+        e.db.with(|c| {
+            c.query_row(
+                "SELECT COUNT(cli_session_id) + COUNT(cli_point) FROM rewind_points",
+                [],
+                |r| r.get(0),
+            )
+        })
+        .unwrap();
+    assert_eq!(left, 0);
+    let (argv, told) = go_on(&e, &s).await;
+    assert!(!argv.contains("--resume"), "{argv}");
+    assert!(told.contains("User: hi"), "{told}");
+}
+
+#[tokio::test]
+async fn a_chat_too_long_to_tell_goes_on_from_a_summary() {
+    let e = env(&["commit_message.txt", "multi_turn.jsonl"]);
+    let s = e.session();
+    let said = AgentEvent::TextDelta {
+        text: "long ".repeat(50_000),
+    };
+    messages::append(&e.db, s.id, "assistant", &said).unwrap();
+    let codex = accounts::create(&e.db, ClientKind::Codex, "C", "#fff", None).unwrap();
+    e.svc.switch_client(s.id, codex.id, None).await.unwrap();
+    let (_, told) = go_on(&e, &s).await;
+    // Before it in the log is what the summary was written from.
+    let (_, message) = told.split_once("A summary of it:\\n\\n").unwrap();
+    assert!(message.contains("go on"), "{message}");
+    assert!(!message.contains("long long"), "{message}");
+}
+
+#[tokio::test]
+async fn chats_without_a_project_each_have_a_folder() {
+    let e = env(&[]);
+    let root = e._dir.path().join("scratch");
+    let none = projects::scratch(&e.db, &root, "No project").unwrap();
+    let dirs = [e.session(), e.session()].map(|s| {
+        sessions::move_to(&e.db, s.id, none.id).unwrap();
+        let s = sessions::get(&e.db, s.id).unwrap().unwrap();
+        e.svc.work_dir(&s).unwrap()
+    });
+    assert_ne!(dirs[0], dirs[1]);
+    assert!(dirs.iter().all(|d| d.is_dir() && d.starts_with(&root)));
+}
+
 #[tokio::test]
 async fn an_account_of_another_cli_or_a_running_turn_is_refused() {
     let e = env(&["hang"]);

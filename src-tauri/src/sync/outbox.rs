@@ -53,7 +53,7 @@ pub fn enqueue(
     kind: RecordKind,
     deleted: bool,
 ) -> rusqlite::Result<()> {
-    if !is_enabled(conn)? || on_host(conn, id, kind)? {
+    if !is_enabled(conn)? || stays_here(conn, id, kind)? {
         return Ok(());
     }
     let queued_at = if deleted {
@@ -73,9 +73,33 @@ pub fn enqueue(
     Ok(())
 }
 
-/// Whether a record belongs to a chat or a sign-in on a host. Those stay on this computer: the
-/// others may not reach the host, and don't have its folders.
-fn on_host(conn: &Connection, id: Uuid, kind: RecordKind) -> rusqlite::Result<bool> {
+/// Whether a record belongs to a chat or a sign-in on a host, or to a chat without a project.
+/// Those stay on this computer: the others may not reach the host, and don't have the folders.
+fn stays_here(conn: &Connection, id: Uuid, kind: RecordKind) -> rusqlite::Result<bool> {
+    let of = match kind {
+        RecordKind::Project => "SELECT ?1",
+        RecordKind::Session => "SELECT project_id FROM sessions WHERE id = ?1",
+        RecordKind::Message => {
+            "SELECT project_id FROM sessions
+                 WHERE id = (SELECT session_id FROM messages WHERE id = ?1)"
+        }
+        RecordKind::QueueItem => {
+            "SELECT project_id FROM sessions
+                 WHERE id = (SELECT session_id FROM queue_items WHERE id = ?1)"
+        }
+        RecordKind::Section => "SELECT project_id FROM sidebar_sections WHERE id = ?1",
+        RecordKind::Layout => "SELECT project_id FROM layouts WHERE id = ?1",
+        RecordKind::Command => "SELECT project_id FROM commands WHERE id = ?1",
+        _ => "SELECT NULL WHERE ?1 IS NULL",
+    };
+    let scratch: bool = conn.query_row(
+        &format!("SELECT EXISTS (SELECT 1 FROM projects WHERE scratch = 1 AND id = ({of}))"),
+        [id.to_string()],
+        |r| r.get(0),
+    )?;
+    if scratch {
+        return Ok(true);
+    }
     let sql = match kind {
         RecordKind::Account => "SELECT config_dir FROM accounts WHERE id = ?1",
         RecordKind::Session => {

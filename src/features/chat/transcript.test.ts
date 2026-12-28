@@ -503,3 +503,13 @@ test('a terminal where nothing was said, or whose talk is not here, needs one di
   // Still open.
   expect(buildTranscript([view(1)])).toMatchObject([{ kind: 'cliView', to: null }])
 })
+
+test('a cleared and a moved chat say so between the messages', () => {
+  const items = buildTranscript(
+    timed(user('hi'), { type: 'cleared' }, { type: 'moved', from: 'api', to: 'web' })
+  )
+  expect(items.slice(-2)).toMatchObject([
+    { kind: 'cleared' },
+    { kind: 'moved', from: 'api', to: 'web' }
+  ])
+})

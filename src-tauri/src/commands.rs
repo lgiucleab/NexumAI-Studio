@@ -218,6 +218,8 @@ pub const ERROR_CODES: &[&str] = &[
     "session.not_found",
     "session.busy",
     "session.no_copy",
+    "session.in_team",
+    "session.own_copy",
     "rewind.working",
     "rewind.changed",
     "rewind.files_failed",
@@ -1251,6 +1253,15 @@ pub fn projects_list(state: State<'_, AppState>) -> Result<Vec<Project>, ApiErro
     Ok(projects::list(&state.ready()?.db)?)
 }
 
+/// Where chats without a project go, made the first time and then called `name`.
+#[tauri::command]
+pub fn projects_scratch(state: State<'_, AppState>, name: String) -> Result<Project, ApiError> {
+    let ready = state.ready()?;
+    let dir = ready.data_dir.join("scratch");
+    std::fs::create_dir_all(&dir).map_err(crate::storage::StorageError::Io)?;
+    Ok(projects::scratch(&ready.db, &dir, &name)?)
+}
+
 /// Puts the projects in this order (a drag in the sidebar).
 #[tauri::command]
 pub fn projects_reorder(state: State<'_, AppState>, ids: Vec<Uuid>) -> Result<(), ApiError> {
@@ -2262,6 +2273,34 @@ pub async fn sessions_switch_account(
     Ok(sessions
         .switch_account(id, account_id, left, &home_dir())
         .await?)
+}
+
+/// Goes on with another agent in the same chat, which hears it as text.
+#[tauri::command]
+pub async fn sessions_switch_client(
+    state: State<'_, AppState>,
+    id: Uuid,
+    account_id: Uuid,
+    model: Option<String>,
+) -> Result<(), ApiError> {
+    let sessions = &state.ready()?.sessions;
+    Ok(sessions.switch_client(id, account_id, model).await?)
+}
+
+/// "/clear": the agent forgets the chat; its messages stay.
+#[tauri::command]
+pub async fn sessions_clear(state: State<'_, AppState>, id: Uuid) -> Result<(), ApiError> {
+    Ok(state.ready()?.sessions.clear(id).await?)
+}
+
+/// Moves a chat to another project; its files stay where they are.
+#[tauri::command]
+pub async fn sessions_move(
+    state: State<'_, AppState>,
+    id: Uuid,
+    project_id: Uuid,
+) -> Result<(), ApiError> {
+    Ok(state.ready()?.sessions.move_to(id, project_id).await?)
 }
 
 /// The usage limit a chat open as a terminal stopped at since then (Unix ms), if it did.

@@ -29,7 +29,9 @@
       "busy": "That session is running. Stop it first.",
       "already_answered": "Already answered.",
       "bad_nest": "A chat can't be nested under itself, under a chat nested in it, or under a chat of another project.",
-      "no_copy": "This agent can't copy its conversation, so it can't continue in another tab. The chat was left as it was."
+      "no_copy": "This agent can't copy its conversation, so it can't continue in another tab. The chat was left as it was.",
+      "in_team": "A team's chat can't do this.",
+      "own_copy": "This chat works in its own copy of the files, so it can't move."
     },
     "cli": {
       "missing": "The agent isn't installed, or NexumAI Studio can't find it.",
@@ -879,7 +881,10 @@
     "workingFold_one": "Working {{count}}",
     "workingFold_other": "Working {{count}}",
     "snoozed_one": "Snoozed {{count}}",
-    "snoozed_other": "Snoozed {{count}}"
+    "snoozed_other": "Snoozed {{count}}",
+    "newChatWhere": "New chat in",
+    "noProject": "No project",
+    "onlyHere": "Only on this computer"
   },
   "shell": {
     "startupFailed": "NexumAI Studio could not start",
@@ -1303,7 +1308,8 @@
       "sideChip": "Side chat",
       "sideOff": "Send to this chat instead",
       "sidePlaceholder": "Ask a side question",
-      "mcp": "Show this chat's MCP servers"
+      "mcp": "Show this chat's MCP servers",
+      "clear": "The agent forgets this chat and starts fresh"
     },
     "find": {
       "label": "Find in chat",
@@ -1432,7 +1438,8 @@
     "start": {
       "title": "What should we work on in {{project}}?",
       "terminal": "Open terminal",
-      "browser": "Open browser"
+      "browser": "Open browser",
+      "titleLoose": "What should we work on?"
     },
     "accountPill": "{{client}} · {{name}}",
     "tryAgain": "Try again",
@@ -1484,7 +1491,18 @@
     "libraryFrames_one": "{{count}} frame from libraries",
     "libraryFrames_other": "{{count}} frames from libraries",
     "sources_one": "Used {{count}} source",
-    "sources_other": "Used {{count}} sources"
+    "sources_other": "Used {{count}} sources",
+    "cleared": "The agent starts fresh from here",
+    "moved": "Moved from {{from}} to {{to}}",
+    "switch": {
+      "title": "Go on with {{agent}}?",
+      "now": "This chat is with {{agent}} now.",
+      "here": "Go on in this chat",
+      "hereHint": "{{agent}} reads the text of this chat first. That uses some of your plan. Pictures and what tools printed are not included.",
+      "fresh": "Start a new chat",
+      "freshHint": "{{agent}} gets a summary of this one. This chat stays as it is.",
+      "go": "Go on"
+    }
   },
   "panes": {
     "terminal": "Terminal",
@@ -2681,7 +2699,8 @@
     "textSize": "Text size and width…",
     "loseTitle": "These separate copies have work that exists nowhere else. It will be lost:",
     "loseUnknown": "Couldn't check for changes",
-    "writeTitle": "Write a new title"
+    "writeTitle": "Write a new title",
+    "moveToProject": "Move to project"
   },
   "sectionMenu": {
     "title": "New section",

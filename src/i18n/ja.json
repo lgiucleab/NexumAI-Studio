@@ -29,7 +29,9 @@
       "busy": "そのセッションは実行中です。先に停止してください。",
       "already_answered": "回答済みです。",
       "bad_nest": "チャットは、それ自身の下、その中にネストされたチャットの下、別のプロジェクトのチャットの下にはネストできません。",
-      "no_copy": "このエージェントは会話をコピーできないため、別のタブで続けられません。チャットは元のままです。"
+      "no_copy": "このエージェントは会話をコピーできないため、別のタブで続けられません。チャットは元のままです。",
+      "in_team": "チームのチャットではできません。",
+      "own_copy": "このチャットはファイルの専用コピーで作業しているため、移動できません。"
     },
     "cli": {
       "missing": "エージェントがインストールされていないか、NexumAI Studio が見つけられません。",
@@ -879,7 +881,10 @@
     "workingFold_one": "作業中 {{count}}",
     "workingFold_other": "作業中 {{count}}",
     "snoozed_one": "スヌーズ中 {{count}}",
-    "snoozed_other": "スヌーズ中 {{count}}"
+    "snoozed_other": "スヌーズ中 {{count}}",
+    "newChatWhere": "新しいチャットの場所",
+    "noProject": "プロジェクトなし",
+    "onlyHere": "このコンピューターのみ"
   },
   "shell": {
     "startupFailed": "NexumAI Studio を起動できませんでした",
@@ -1303,7 +1308,8 @@
       "sideChip": "サイドチャット",
       "sideOff": "代わりにこのチャットへ送信",
       "sidePlaceholder": "別の質問を入力",
-      "mcp": "このチャットの MCP サーバーを表示"
+      "mcp": "このチャットの MCP サーバーを表示",
+      "clear": "エージェントはこのチャットを忘れて最初から始めます"
     },
     "find": {
       "label": "チャット内を検索",
@@ -1432,7 +1438,8 @@
     "start": {
       "title": "{{project}} で何をしましょうか？",
       "terminal": "ターミナルを開く",
-      "browser": "ブラウザを開く"
+      "browser": "ブラウザを開く",
+      "titleLoose": "何に取り組みますか？"
     },
     "accountPill": "{{client}} · {{name}}",
     "tryAgain": "もう一度試す",
@@ -1484,7 +1491,18 @@
     "libraryFrames_one": "ライブラリの {{count}} 行",
     "libraryFrames_other": "ライブラリの {{count}} 行",
     "sources_one": "{{count}} 件の情報源を使用",
-    "sources_other": "{{count}} 件の情報源を使用"
+    "sources_other": "{{count}} 件の情報源を使用",
+    "cleared": "ここからエージェントは最初から始めます",
+    "moved": "{{from}} から {{to}} へ移動しました",
+    "switch": {
+      "title": "{{agent}} で続けますか？",
+      "now": "このチャットは現在 {{agent}} です。",
+      "here": "このチャットで続ける",
+      "hereHint": "{{agent}} は最初にこのチャットのテキストを読みます。プランの一部を使います。画像とツールの出力は含まれません。",
+      "fresh": "新しいチャットを始める",
+      "freshHint": "{{agent}} にはこのチャットの要約が渡されます。このチャットはそのまま残ります。",
+      "go": "続ける"
+    }
   },
   "panes": {
     "terminal": "ターミナル",
@@ -2680,7 +2698,8 @@
     "textSize": "文字サイズと幅…",
     "loseTitle": "これらの個別コピーには、ほかのどこにもない作業があります。失われます:",
     "loseUnknown": "変更を確認できませんでした",
-    "writeTitle": "新しいタイトルを書く"
+    "writeTitle": "新しいタイトルを書く",
+    "moveToProject": "プロジェクトへ移動"
   },
   "sectionMenu": {
     "title": "新規セクション",

@@ -29,7 +29,9 @@
       "busy": "Bu oturum çalışıyor. Önce durdurun.",
       "already_answered": "Zaten yanıtlandı.",
       "bad_nest": "Bir sohbet kendi altına, içindeki bir sohbetin altına veya başka bir projenin sohbetinin altına yerleştirilemez.",
-      "no_copy": "Bu ajan konuşmasını kopyalayamıyor, bu yüzden başka bir sekmede devam edemez. Sohbet olduğu gibi kaldı."
+      "no_copy": "Bu ajan konuşmasını kopyalayamıyor, bu yüzden başka bir sekmede devam edemez. Sohbet olduğu gibi kaldı.",
+      "in_team": "Ekip sohbeti bunu yapamaz.",
+      "own_copy": "Bu sohbet dosyaların kendi kopyasında çalışıyor, bu yüzden taşınamaz."
     },
     "cli": {
       "missing": "Aracı yüklü değil veya NexumAI Studio onu bulamıyor.",
@@ -879,7 +881,10 @@
     "workingFold_one": "Çalışıyor {{count}}",
     "workingFold_other": "Çalışıyor {{count}}",
     "snoozed_one": "Ertelenen {{count}}",
-    "snoozed_other": "Ertelenen {{count}}"
+    "snoozed_other": "Ertelenen {{count}}",
+    "newChatWhere": "Yeni sohbet yeri",
+    "noProject": "Proje yok",
+    "onlyHere": "Yalnızca bu bilgisayarda"
   },
   "shell": {
     "startupFailed": "NexumAI Studio başlatılamadı",
@@ -1303,7 +1308,8 @@
       "sideChip": "Yan sohbet",
       "sideOff": "Bunun yerine bu sohbete gönder",
       "sidePlaceholder": "Ek bir soru sor",
-      "mcp": "Bu sohbetin MCP sunucularını göster"
+      "mcp": "Bu sohbetin MCP sunucularını göster",
+      "clear": "Ajan bu sohbeti unutur ve sıfırdan başlar"
     },
     "find": {
       "label": "Sohbette bul",
@@ -1432,7 +1438,8 @@
     "start": {
       "title": "{{project}} içinde ne üzerinde çalışalım?",
       "terminal": "Terminal aç",
-      "browser": "Tarayıcı aç"
+      "browser": "Tarayıcı aç",
+      "titleLoose": "Ne üzerinde çalışalım?"
     },
     "accountPill": "{{client}} · {{name}}",
     "tryAgain": "Tekrar dene",
@@ -1484,7 +1491,18 @@
     "libraryFrames_one": "Kitaplıklardan {{count}} satır",
     "libraryFrames_other": "Kitaplıklardan {{count}} satır",
     "sources_one": "{{count}} kaynak kullanıldı",
-    "sources_other": "{{count}} kaynak kullanıldı"
+    "sources_other": "{{count}} kaynak kullanıldı",
+    "cleared": "Ajan buradan itibaren sıfırdan başlıyor",
+    "moved": "{{from}} projesinden {{to}} projesine taşındı",
+    "switch": {
+      "title": "{{agent}} ile devam edilsin mi?",
+      "now": "Bu sohbet şu anda {{agent}} ile.",
+      "here": "Bu sohbette devam et",
+      "hereHint": "{{agent}} önce bu sohbetin metnini okur. Bu, planınızın bir kısmını kullanır. Resimler ve araç çıktıları dahil değildir.",
+      "fresh": "Yeni sohbet başlat",
+      "freshHint": "{{agent}} bunun bir özetini alır. Bu sohbet olduğu gibi kalır.",
+      "go": "Devam et"
+    }
   },
   "panes": {
     "terminal": "Terminal",
@@ -2681,7 +2699,8 @@
     "textSize": "Metin boyutu ve genişlik…",
     "loseTitle": "Bu ayrı kopyalarda başka hiçbir yerde olmayan çalışmalar var. Kaybolacaklar:",
     "loseUnknown": "Değişiklikler denetlenemedi",
-    "writeTitle": "Yeni başlık yaz"
+    "writeTitle": "Yeni başlık yaz",
+    "moveToProject": "Projeye taşı"
   },
   "sectionMenu": {
     "title": "Yeni bölüm",

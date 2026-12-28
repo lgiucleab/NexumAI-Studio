@@ -89,7 +89,7 @@ pub fn candidates(c: &Connection) -> rusqlite::Result<Vec<MergePair>> {
     for (kind, sql) in [
         (
             MergeKind::Project,
-            "SELECT id, name, '' FROM projects ORDER BY created_at, id",
+            "SELECT id, name, '' FROM projects WHERE scratch = 0 ORDER BY created_at, id",
         ),
         (
             MergeKind::Account,

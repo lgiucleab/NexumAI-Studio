@@ -6,6 +6,7 @@ pub mod followups;
 pub mod fork;
 pub mod limits;
 pub mod messages;
+pub mod restart;
 pub mod rewind;
 pub mod rules;
 pub mod sections;
@@ -520,7 +521,8 @@ pub enum Local {
     CliPoint,
     /// Where the copy of `fork_from` ends; None = it is a full copy.
     ForkAt,
-    /// Set: the next conversation starts with the chat's history as text.
+    /// Set: the next conversation starts with the chat's history as text; a side chat's main chat
+    /// (its id) or a summary, which it starts with instead.
     Recap,
     /// How to go on with its agent, which runs in the background program (`service::kept`).
     Kept,
@@ -630,6 +632,69 @@ pub fn take_cut_off(db: &Db) -> Result<Vec<Uuid>, StorageError> {
 /// Records that another account of the same CLI goes on with the session. Synced.
 pub fn set_account(db: &Db, id: Uuid, account_id: Uuid) -> Result<(), StorageError> {
     set(db, id, "account_id", Some(account_id.to_string()), true)
+}
+
+/// Records that another CLI goes on with the session, with its own default options: those of the
+/// one before mean nothing to it, and it never gets a looser permission mode. Synced.
+pub fn set_client(
+    db: &Db,
+    id: Uuid,
+    account: &crate::accounts::Account,
+    model: Option<String>,
+) -> Result<(), StorageError> {
+    db.tx(|c| {
+        c.execute(
+            "UPDATE sessions SET account_id = ?2, client = ?3, model = ?4, effort = NULL,
+                 permission_mode = ?5, updated_at = ?6 WHERE id = ?1",
+            params![
+                id.to_string(),
+                account.id.to_string(),
+                enum_text(&account.client),
+                model,
+                crate::policy::mode(account.client, None),
+                next_stamp(c, "sessions", "id", &id.to_string())?
+            ],
+        )?;
+        outbox::enqueue(c, id, RecordKind::Session, false)
+    })
+}
+
+/// Puts the session and its side chats in another project: out of their section, and nested
+/// under nothing there. Synced.
+pub fn move_to(db: &Db, id: Uuid, project_id: Uuid) -> Result<(), StorageError> {
+    db.tx(|c| {
+        let ids: Vec<String> = c
+            .prepare("SELECT id FROM sessions WHERE id = ?1 OR parent_session_id = ?1 OR nest_parent_id = ?1")?
+            .query_map([id.to_string()], |r| r.get(0))?
+            .collect::<rusqlite::Result<_>>()?;
+        for each in ids {
+            // One that is only nested under it stays, on its own.
+            c.execute(
+                "UPDATE sessions SET nest_parent_id = NULL,
+                     section_id = IIF(id = ?2 OR parent_session_id = ?2, NULL, section_id),
+                     project_id = IIF(id = ?2 OR parent_session_id = ?2, ?3, project_id),
+                     updated_at = ?4 WHERE id = ?1",
+                params![
+                    each,
+                    id.to_string(),
+                    project_id.to_string(),
+                    next_stamp(c, "sessions", "id", &each)?
+                ],
+            )?;
+            let each = uuid_from(&each)?;
+            outbox::enqueue(c, each, RecordKind::Session, false)?;
+            // The other devices don't have what was said in a chat that had no project.
+            for (child, kind) in records::children(c, each, RecordKind::Session)? {
+                outbox::enqueue(c, child, kind, false)?;
+            }
+        }
+        Ok(())
+    })
+}
+
+/// The side chats asked beside a session.
+pub fn side_chats(db: &Db, id: Uuid) -> Result<Vec<Uuid>, StorageError> {
+    ids(db, &format!("WHERE parent_session_id = '{id}'"))
 }
 
 /// Records that the session was handed off to `to`. Synced.

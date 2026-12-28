@@ -29,7 +29,9 @@
       "busy": "Cette session est en cours d'exécution. Arrêtez-la d'abord.",
       "already_answered": "Déjà répondu.",
       "bad_nest": "Une conversation ne peut pas être imbriquée sous elle-même, sous une conversation qu'elle contient, ni sous une conversation d'un autre projet.",
-      "no_copy": "Cet agent ne peut pas copier sa conversation, donc elle ne peut pas continuer dans un autre onglet. La discussion est restée telle quelle."
+      "no_copy": "Cet agent ne peut pas copier sa conversation, donc elle ne peut pas continuer dans un autre onglet. La discussion est restée telle quelle.",
+      "in_team": "Une conversation d'équipe ne peut pas faire cela.",
+      "own_copy": "Cette conversation travaille dans sa propre copie des fichiers, elle ne peut donc pas être déplacée."
     },
     "cli": {
       "missing": "L’agent n’est pas installé, ou NexumAI Studio ne le trouve pas.",
@@ -879,7 +881,10 @@
     "workingFold_one": "En cours {{count}}",
     "workingFold_other": "En cours {{count}}",
     "snoozed_one": "En veille {{count}}",
-    "snoozed_other": "En veille {{count}}"
+    "snoozed_other": "En veille {{count}}",
+    "newChatWhere": "Nouvelle conversation dans",
+    "noProject": "Sans projet",
+    "onlyHere": "Uniquement sur cet ordinateur"
   },
   "shell": {
     "startupFailed": "NexumAI Studio n'a pas pu démarrer",
@@ -1303,7 +1308,8 @@
       "sideChip": "Chat annexe",
       "sideOff": "Envoyer plutôt dans ce chat",
       "sidePlaceholder": "Posez une question à part",
-      "mcp": "Afficher les serveurs MCP de ce chat"
+      "mcp": "Afficher les serveurs MCP de ce chat",
+      "clear": "L'agent oublie cette conversation et repart de zéro"
     },
     "find": {
       "label": "Rechercher dans le chat",
@@ -1432,7 +1438,8 @@
     "start": {
       "title": "Sur quoi travaillons-nous dans {{project}} ?",
       "terminal": "Ouvrir un terminal",
-      "browser": "Ouvrir le navigateur"
+      "browser": "Ouvrir le navigateur",
+      "titleLoose": "Sur quoi travaillons-nous ?"
     },
     "accountPill": "{{client}} · {{name}}",
     "tryAgain": "Réessayer",
@@ -1484,7 +1491,18 @@
     "libraryFrames_one": "{{count}} ligne de bibliothèques",
     "libraryFrames_other": "{{count}} lignes de bibliothèques",
     "sources_one": "{{count}} source utilisée",
-    "sources_other": "{{count}} sources utilisées"
+    "sources_other": "{{count}} sources utilisées",
+    "cleared": "L'agent repart de zéro ici",
+    "moved": "Déplacé de {{from}} vers {{to}}",
+    "switch": {
+      "title": "Continuer avec {{agent}} ?",
+      "now": "Cette conversation est actuellement avec {{agent}}.",
+      "here": "Continuer dans cette conversation",
+      "hereHint": "{{agent}} lit d'abord le texte de cette conversation. Cela consomme une partie de votre forfait. Les images et les sorties des outils ne sont pas incluses.",
+      "fresh": "Démarrer une nouvelle conversation",
+      "freshHint": "{{agent}} reçoit un résumé de celle-ci. Cette conversation reste telle quelle.",
+      "go": "Continuer"
+    }
   },
   "panes": {
     "terminal": "Terminal",
@@ -2681,7 +2699,8 @@
     "textSize": "Taille du texte et largeur…",
     "loseTitle": "Ces copies séparées contiennent du travail qui n’existe nulle part ailleurs. Il sera perdu :",
     "loseUnknown": "Impossible de vérifier les modifications",
-    "writeTitle": "Écrire un nouveau titre"
+    "writeTitle": "Écrire un nouveau titre",
+    "moveToProject": "Déplacer vers un projet"
   },
   "sectionMenu": {
     "title": "Nouvelle section",

@@ -599,6 +599,8 @@ pub const MIGRATIONS: &[&str] = &[
         DELETE FROM message_rows WHERE message_id = old.id;
     END;
     "#,
+    // 46: 1 = the one that holds this computer's chats without a project. Never synced.
+    "ALTER TABLE projects ADD COLUMN scratch INTEGER NOT NULL DEFAULT 0;",
 ];
 
 /// The schema version a fully migrated database has.

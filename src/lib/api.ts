@@ -713,6 +713,9 @@ export const projectsRemove = (id: string) => call<void>('projects_remove', none
 /** The repositories in a project's folder; none when it is a repository itself. */
 export const projectsRepos = (projectId: string) =>
   call<ProjectRepo[]>('projects_repos', z.array(s.projectRepoSchema), { projectId })
+/** Where chats without a project go, made the first time and then called `name`. */
+export const projectsScratch = (name: string) =>
+  call<Project>('projects_scratch', s.projectSchema, { name })
 export const projectsReorder = (ids: string[]) => call<void>('projects_reorder', none, { ids })
 export const projectsRename = (id: string, name: string) =>
   call<void>('projects_rename', none, { id, name })
@@ -1062,6 +1065,14 @@ export const sessionsCliBack = (id: string, ptyId: string) =>
 /** Goes on with another account of the same CLI; `left`: percent of its limit left, to show. */
 export const sessionsSwitchAccount = (id: string, accountId: string, left: number | null) =>
   call<void>('sessions_switch_account', none, { id, accountId, left })
+/** Goes on with another agent in the same chat, which reads the chat's text first. */
+export const sessionsSwitchClient = (id: string, accountId: string, model: string | null) =>
+  call<void>('sessions_switch_client', none, { id, accountId, model })
+/** "/clear": the agent forgets the chat; its messages stay. */
+export const sessionsClear = (id: string) => call<void>('sessions_clear', none, { id })
+/** Moves a chat to another project; its files stay where they are. */
+export const sessionsMove = (id: string, projectId: string) =>
+  call<void>('sessions_move', none, { id, projectId })
 /** The usage limit a chat open as a terminal stopped at since then (Unix ms), if it did. */
 export const sessionsCliLimit = (id: string, since: number) =>
   call<AgentEvent | null>('sessions_cli_limit', s.agentEventSchema.nullable(), { id, since })

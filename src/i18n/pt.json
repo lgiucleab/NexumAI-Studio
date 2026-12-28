@@ -29,7 +29,9 @@
       "busy": "Essa sessão está em execução. Pare-a primeiro.",
       "already_answered": "Já respondido.",
       "bad_nest": "Um chat não pode ficar dentro de si mesmo, de um chat aninhado nele nem de um chat de outro projeto.",
-      "no_copy": "Este agente não consegue copiar a conversa, então ela não pode continuar em outra aba. A conversa ficou como estava."
+      "no_copy": "Este agente não consegue copiar a conversa, então ela não pode continuar em outra aba. A conversa ficou como estava.",
+      "in_team": "Um chat de equipe não pode fazer isso.",
+      "own_copy": "Este chat trabalha na própria cópia dos arquivos, então não pode ser movido."
     },
     "cli": {
       "missing": "O agente não está instalado ou o NexumAI Studio não o encontra.",
@@ -879,7 +881,10 @@
     "workingFold_one": "Trabalhando {{count}}",
     "workingFold_other": "Trabalhando {{count}}",
     "snoozed_one": "Adiados {{count}}",
-    "snoozed_other": "Adiados {{count}}"
+    "snoozed_other": "Adiados {{count}}",
+    "newChatWhere": "Novo chat em",
+    "noProject": "Sem projeto",
+    "onlyHere": "Só neste computador"
   },
   "shell": {
     "startupFailed": "O NexumAI Studio não conseguiu iniciar",
@@ -1303,7 +1308,8 @@
       "sideChip": "Chat lateral",
       "sideOff": "Enviar para este chat em vez disso",
       "sidePlaceholder": "Faça uma pergunta à parte",
-      "mcp": "Mostrar os servidores MCP deste chat"
+      "mcp": "Mostrar os servidores MCP deste chat",
+      "clear": "O agente esquece este chat e começa do zero"
     },
     "find": {
       "label": "Buscar no chat",
@@ -1432,7 +1438,8 @@
     "start": {
       "title": "No que vamos trabalhar em {{project}}?",
       "terminal": "Abrir terminal",
-      "browser": "Abrir navegador"
+      "browser": "Abrir navegador",
+      "titleLoose": "No que vamos trabalhar?"
     },
     "accountPill": "{{client}} · {{name}}",
     "tryAgain": "Tentar novamente",
@@ -1484,7 +1491,18 @@
     "libraryFrames_one": "{{count}} linha de bibliotecas",
     "libraryFrames_other": "{{count}} linhas de bibliotecas",
     "sources_one": "Usou {{count}} fonte",
-    "sources_other": "Usou {{count}} fontes"
+    "sources_other": "Usou {{count}} fontes",
+    "cleared": "O agente começa do zero a partir daqui",
+    "moved": "Movido de {{from}} para {{to}}",
+    "switch": {
+      "title": "Continuar com {{agent}}?",
+      "now": "Este chat agora é com {{agent}}.",
+      "here": "Continuar neste chat",
+      "hereHint": "{{agent}} lê primeiro o texto deste chat. Isso usa parte do seu plano. Imagens e saídas de ferramentas não são incluídas.",
+      "fresh": "Começar um novo chat",
+      "freshHint": "{{agent}} recebe um resumo deste. Este chat fica como está.",
+      "go": "Continuar"
+    }
   },
   "panes": {
     "terminal": "Terminal",
@@ -2681,7 +2699,8 @@
     "textSize": "Tamanho do texto e largura…",
     "loseTitle": "Estas cópias separadas têm trabalho que não existe em nenhum outro lugar. Ele será perdido:",
     "loseUnknown": "Não foi possível verificar se há alterações",
-    "writeTitle": "Escrever um novo título"
+    "writeTitle": "Escrever um novo título",
+    "moveToProject": "Mover para um projeto"
   },
   "sectionMenu": {
     "title": "Nova seção",

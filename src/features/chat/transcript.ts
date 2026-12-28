@@ -129,6 +129,10 @@ export type Item =
   | { kind: 'cliBack'; key: string }
   /** Another account went on with the chat; `left`: percent of its limit left. */
   | { kind: 'switched'; key: string; account: string; left: number | null }
+  /** The agent forgot what is above. */
+  | { kind: 'cleared'; key: string }
+  /** The chat went to another project; both by name. */
+  | { kind: 'moved'; key: string; from: string; to: string }
 
 /** Stored history in the reducer's input shape. */
 export function fromStored(messages: StoredMessage[]): TimedEvent[] {
@@ -480,6 +484,14 @@ export function buildTranscript(events: TimedEvent[]): Item[] {
         items.push({ kind: 'putBack', key, count: left.length })
         break
       }
+      case 'cleared':
+        items.push({ kind: 'cleared', key })
+        exited = false
+        break
+      case 'moved':
+        items.push({ kind: 'moved', key, from: e.from, to: e.to })
+        exited = false
+        break
       case 'account_switched':
         items.push({ kind: 'switched', key, account: e.account, left: e.left })
         // The stopped process is no news: the chat goes on.

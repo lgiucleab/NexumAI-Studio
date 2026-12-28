@@ -418,6 +418,14 @@ export type Actions = {
   /** Hands a session to another account (any CLI): opens the new chat with its summary. */
   /** Hands a chat to another account; `model`, when given, is set on the new chat. */
   handOff(sessionId: string, accountId: string, model?: string | null): Promise<void>
+  /** Goes on with another agent in the same chat, which reads its text first. */
+  switchClient(sessionId: string, accountId: string, model: string | null): Promise<void>
+  /** "/clear": the agent forgets the chat; its messages stay. */
+  clearChat(sessionId: string): Promise<void>
+  /** Moves a chat to another project, and keeps it on screen if it was. */
+  moveChat(sessionId: string, projectId: string): Promise<void>
+  /** Opens a new chat without a project. */
+  newLooseChat(): Promise<void>
   /** Opens two new chats side by side, one per account, and sends `text` to both. */
   startCompare(projectId: string, accountIds: [string, string], text: string): Promise<boolean>
   /** Sends `text` to both compared chats. */
@@ -909,7 +917,11 @@ export function folderOf(state: State, target: GitTarget): string | null {
     // Without its worktree, a chat on a host is in a folder there that only the backend knows.
     return session?.worktreePath ?? null
   }
-  return state.projects.find((p) => p.id === projectId)?.path ?? null
+  const project = state.projects.find((p) => p.id === projectId)
+  // Without a project each chat has a folder of its own; a side chat is in its chat's.
+  return project?.scratch && session
+    ? `${project.path}/${session.parentSessionId ?? session.id}`
+    : (project?.path ?? null)
 }
 
 /** Whether two targets show the same folder: chats without a worktree share the project's. */
@@ -2743,6 +2755,22 @@ export const useApp = create<State & Actions>()((set, get) => {
       toast.success(i18n.t('toast.projectAdded'))
     },
 
+    async newLooseChat() {
+      const project = await attempt(() => api.projectsScratch(i18n.t('sidebar.noProject')))
+      if (!project) {
+        return
+      }
+      if (!get().projects.some((p) => p.id === project.id)) {
+        set((s) => ({
+          projects: [...s.projects, project],
+          sessions: { ...s.sessions, [project.id]: [] },
+          commands: { ...s.commands, [project.id]: [] }
+        }))
+      }
+      get().detachDraft()
+      await get().open({ kind: 'draft', projectId: project.id })
+    },
+
     async removeProject(projectId) {
       if ((await attempt(() => api.projectsRemove(projectId).then(() => true))) !== true) {
         return
@@ -2859,6 +2887,36 @@ export const useApp = create<State & Actions>()((set, get) => {
       // The old chat now records where it went.
       if (projectId) {
         await refreshSessions(projectId)
+      }
+    },
+
+    async switchClient(sessionId, accountId, model) {
+      const session = findSession(get(), sessionId)
+      if (!session) {
+        return
+      }
+      set({ continuing: sessionId })
+      await attempt(() => api.sessionsSwitchClient(sessionId, accountId, model))
+      set({ continuing: null })
+      await refreshSessions(session.projectId)
+    },
+
+    async clearChat(sessionId) {
+      await attempt(() => api.sessionsClear(sessionId))
+      await refreshSessions(findSession(get(), sessionId)?.projectId ?? '')
+    },
+
+    async moveChat(sessionId, projectId) {
+      const from = findSession(get(), sessionId)?.projectId
+      const moved = await attempt(() => api.sessionsMove(sessionId, projectId).then(() => true))
+      if (!from || !moved) {
+        return
+      }
+      const shown = focusedContent(get())
+      clearEverywhere({ kind: 'session', id: sessionId, view: 'chat' })
+      await Promise.all([refreshSessions(from), refreshSessions(projectId)])
+      if (shown?.kind === 'session' && shown.id === sessionId) {
+        await get().open({ kind: 'session', id: sessionId, view: 'chat' })
       }
     },
 

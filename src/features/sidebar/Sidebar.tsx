@@ -18,7 +18,6 @@ import { cn } from '../../lib/cn'
 import { useBreakpoint } from '../../lib/breakpoint'
 import { useSidebar } from '../../stores/sidebar'
 import { ProfileMenu } from './ProfileMenu'
-import { Button } from '../../components/ui/button'
 import { Tip } from '../../components/ui/tooltip'
 import { pressed, pressedDigit, useKeyText } from '../../lib/keyboard/shortcuts'
 import { isMac } from '../../lib/platform'
@@ -51,6 +50,7 @@ import { ChatMenu } from './ChatMenu'
 import { SectionHeading } from './SectionHeading'
 import { useSelection } from './selection'
 import { asking, newChat } from './chats'
+import { NewChatButton } from './NewChatButton'
 import { arrange, hold, latest, type Entry, type Latest } from './arrange'
 import { isSnoozed } from './snooze'
 import { ViewMenu } from './ViewMenu'
@@ -458,8 +458,6 @@ export function Sidebar() {
     useSelection.setState({ order: lists.map((l) => l.map((r) => r.session.id)) })
   }, [shown, newest, flat])
   const searchKeys = useKeyText('jump')
-  const newKeys = useKeyText('newChat')
-  const here = useApp((s) => s.projects.find((p) => p.id === s.activeProject && p.path))
   /** The ⌘n number of a row, or null past the ninth. */
   const shortcut = (kind: Target['kind'], id: string) => {
     const n = firstNine.findIndex((x) => x.kind === kind && x.id === id)
@@ -510,22 +508,7 @@ export function Sidebar() {
         {/* No title strip: this row drags the window and holds the fixed window buttons
             (WindowButtons). Phone width has the strip instead. */}
         <div data-tauri-drag-region className="h-app-header flex-none max-sm:hidden" />
-        {/* The project on screen gets the chat; one without its folder here can't. */}
-        {here && (
-          <div className="px-2.5 pb-2 max-sm:pt-2.5">
-            <Button
-              size="sm"
-              variant="outline"
-              className="w-full"
-              data-tour="new-session"
-              title={newKeys || undefined}
-              onClick={() => newChat(here.id)}
-            >
-              <PlusIcon aria-hidden />
-              {t('sidebar.newSession')}
-            </Button>
-          </div>
-        )}
+        <NewChatButton />
         <div className="flex items-center px-2.5 pb-1 max-sm:pt-2.5">
           <label className="flex min-w-0 flex-1 items-center gap-2 rounded-[7px] border border-input px-2.5 py-1.5 text-faint focus-within:border-attention">
             <SearchIcon />
@@ -608,7 +591,7 @@ export function Sidebar() {
                   project={project}
                   drafting={selected?.kind === 'draft' && selected.projectId === project.id}
                   onNewSession={() => newChat(project.id)}
-                  onNewTeam={() => setTeaming(project.id)}
+                  onNewTeam={project.scratch ? undefined : () => setTeaming(project.id)}
                 >
                   {project.path && !query.trim() && <ProjectTeams projectId={project.id} />}
                   {!query.trim() && <CreatingRows projectId={project.id} />}

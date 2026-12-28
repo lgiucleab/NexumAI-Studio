@@ -29,7 +29,9 @@
       "busy": "該工作階段正在執行。請先停止。",
       "already_answered": "已回覆。",
       "bad_nest": "聊天不能巢狀於自身之下、其內巢狀聊天之下，或其他專案的聊天之下。",
-      "no_copy": "此代理程式無法複製對話，因此不能在其他分頁中繼續。聊天保持原樣。"
+      "no_copy": "此代理程式無法複製對話，因此不能在其他分頁中繼續。聊天保持原樣。",
+      "in_team": "團隊聊天無法執行此操作。",
+      "own_copy": "此聊天在自己的檔案副本中工作，因此無法移動。"
     },
     "cli": {
       "missing": "代理未安裝，或 NexumAI Studio 找不到它。",
@@ -879,7 +881,10 @@
     "workingFold_one": "進行中 {{count}}",
     "workingFold_other": "進行中 {{count}}",
     "snoozed_one": "已延後 {{count}}",
-    "snoozed_other": "已延後 {{count}}"
+    "snoozed_other": "已延後 {{count}}",
+    "newChatWhere": "新聊天位置",
+    "noProject": "無專案",
+    "onlyHere": "僅在此電腦上"
   },
   "shell": {
     "startupFailed": "NexumAI Studio 無法啟動",
@@ -1303,7 +1308,8 @@
       "sideChip": "側邊聊天",
       "sideOff": "改為傳送到此聊天",
       "sidePlaceholder": "另問一個問題",
-      "mcp": "顯示此聊天的 MCP 伺服器"
+      "mcp": "顯示此聊天的 MCP 伺服器",
+      "clear": "代理會忘記此聊天並重新開始"
     },
     "find": {
       "label": "在聊天中尋找",
@@ -1432,7 +1438,8 @@
     "start": {
       "title": "我們在 {{project}} 中做點什麼？",
       "terminal": "開啟終端機",
-      "browser": "開啟瀏覽器"
+      "browser": "開啟瀏覽器",
+      "titleLoose": "我們要做什麼？"
     },
     "accountPill": "{{client}} · {{name}}",
     "tryAgain": "重試",
@@ -1484,7 +1491,18 @@
     "libraryFrames_one": "{{count}} 行來自函式庫",
     "libraryFrames_other": "{{count}} 行來自函式庫",
     "sources_one": "使用了 {{count}} 個來源",
-    "sources_other": "使用了 {{count}} 個來源"
+    "sources_other": "使用了 {{count}} 個來源",
+    "cleared": "代理從這裡重新開始",
+    "moved": "已從 {{from}} 移到 {{to}}",
+    "switch": {
+      "title": "用 {{agent}} 繼續？",
+      "now": "此聊天目前使用 {{agent}}。",
+      "here": "在此聊天中繼續",
+      "hereHint": "{{agent}} 會先閱讀此聊天的文字。這會用掉一部分方案額度。不包括圖片和工具輸出。",
+      "fresh": "開始新聊天",
+      "freshHint": "{{agent}} 會收到此聊天的摘要。此聊天保持不變。",
+      "go": "繼續"
+    }
   },
   "panes": {
     "terminal": "終端機",
@@ -2680,7 +2698,8 @@
     "textSize": "文字大小與寬度…",
     "loseTitle": "這些獨立副本中有其他地方沒有的工作，將會遺失：",
     "loseUnknown": "無法檢查變更",
-    "writeTitle": "撰寫新標題"
+    "writeTitle": "撰寫新標題",
+    "moveToProject": "移到專案"
   },
   "sectionMenu": {
     "title": "新增區段",

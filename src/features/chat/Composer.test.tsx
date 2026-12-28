@@ -865,3 +865,13 @@ test('a message that fails while a waiting one is edited goes to the box, not in
   rerender(<Composer {...p} followUps={followUps()} />)
   expect(screen.getByRole('textbox')).toHaveValue('mine')
 })
+
+test('/clear has the agent forget the chat instead of being sent', async () => {
+  const onClear = vi.fn()
+  const p = props({ onClear })
+  render(<Composer {...p} />, { wrapper: TooltipProvider })
+  await userEvent.type(screen.getByRole('textbox'), '/clear{Enter}{Enter}')
+  expect(onClear).toHaveBeenCalledOnce()
+  expect(p.onSend).not.toHaveBeenCalled()
+  expect(screen.getByRole('textbox')).toHaveValue('')
+})

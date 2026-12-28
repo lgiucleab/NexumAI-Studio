@@ -1144,7 +1144,8 @@ export const projectSchema = z.object({
     id: z.string(),
     name: z.string(),
     path: z.string().nullable(),
-    createdAt: z.number()
+    createdAt: z.number(),
+    scratch: z.boolean().optional()
 });
 
 export const ptyMessageSchema = z.union([z.object({
@@ -1591,6 +1592,7 @@ export const agentEventSchema: z.ZodSchema<AgentEvent> = z.lazy(() => z.union([z
         state: z.never().optional(),
         text: z.never().optional(),
         title: z.never().optional(),
+        to: z.never().optional(),
         tool: z.never().optional(),
         unified: z.never().optional()
     })), z.object({
@@ -1637,6 +1639,7 @@ export const agentEventSchema: z.ZodSchema<AgentEvent> = z.lazy(() => z.union([z
         skills: z.never().optional(),
         state: z.never().optional(),
         title: z.never().optional(),
+        to: z.never().optional(),
         tool: z.never().optional(),
         unified: z.never().optional()
     })), z.object({
@@ -1683,6 +1686,7 @@ export const agentEventSchema: z.ZodSchema<AgentEvent> = z.lazy(() => z.union([z
         skills: z.never().optional(),
         state: z.never().optional(),
         title: z.never().optional(),
+        to: z.never().optional(),
         tool: z.never().optional(),
         unified: z.never().optional()
     })), z.object({
@@ -1729,6 +1733,7 @@ export const agentEventSchema: z.ZodSchema<AgentEvent> = z.lazy(() => z.union([z
         state: z.never().optional(),
         text: z.never().optional(),
         title: z.never().optional(),
+        to: z.never().optional(),
         tool: z.never().optional(),
         unified: z.never().optional()
     })), z.object({
@@ -1775,6 +1780,7 @@ export const agentEventSchema: z.ZodSchema<AgentEvent> = z.lazy(() => z.union([z
         state: z.never().optional(),
         text: z.never().optional(),
         title: z.never().optional(),
+        to: z.never().optional(),
         tool: z.never().optional(),
         unified: z.never().optional()
     })), z.object({
@@ -1822,6 +1828,7 @@ export const agentEventSchema: z.ZodSchema<AgentEvent> = z.lazy(() => z.union([z
         state: z.never().optional(),
         text: z.never().optional(),
         title: z.never().optional(),
+        to: z.never().optional(),
         tool: z.never().optional()
     })), z.object({
         type: z.literal("permission_request"),
@@ -1868,6 +1875,7 @@ export const agentEventSchema: z.ZodSchema<AgentEvent> = z.lazy(() => z.union([z
         state: z.never().optional(),
         text: z.never().optional(),
         title: z.never().optional(),
+        to: z.never().optional(),
         unified: z.never().optional()
     })), z.object({
         type: z.literal("usage")
@@ -1915,6 +1923,7 @@ export const agentEventSchema: z.ZodSchema<AgentEvent> = z.lazy(() => z.union([z
         state: z.never().optional(),
         text: z.never().optional(),
         title: z.never().optional(),
+        to: z.never().optional(),
         tool: z.never().optional(),
         unified: z.never().optional()
     })), z.object({
@@ -1961,6 +1970,7 @@ export const agentEventSchema: z.ZodSchema<AgentEvent> = z.lazy(() => z.union([z
         state: z.never().optional(),
         text: z.never().optional(),
         title: z.never().optional(),
+        to: z.never().optional(),
         tool: z.never().optional(),
         unified: z.never().optional()
     })), z.object({
@@ -2007,6 +2017,7 @@ export const agentEventSchema: z.ZodSchema<AgentEvent> = z.lazy(() => z.union([z
         state: z.never().optional(),
         text: z.never().optional(),
         title: z.never().optional(),
+        to: z.never().optional(),
         tool: z.never().optional(),
         unified: z.never().optional()
     })), z.object({
@@ -2053,6 +2064,7 @@ export const agentEventSchema: z.ZodSchema<AgentEvent> = z.lazy(() => z.union([z
         state: z.never().optional(),
         text: z.never().optional(),
         title: z.never().optional(),
+        to: z.never().optional(),
         tool: z.never().optional(),
         unified: z.never().optional()
     })), z.object({
@@ -2100,6 +2112,7 @@ export const agentEventSchema: z.ZodSchema<AgentEvent> = z.lazy(() => z.union([z
         skills: z.never().optional(),
         state: z.never().optional(),
         text: z.never().optional(),
+        to: z.never().optional(),
         unified: z.never().optional()
     })), z.object({
         type: z.literal("task_ended"),
@@ -2145,6 +2158,7 @@ export const agentEventSchema: z.ZodSchema<AgentEvent> = z.lazy(() => z.union([z
         skills: z.never().optional(),
         text: z.never().optional(),
         title: z.never().optional(),
+        to: z.never().optional(),
         tool: z.never().optional(),
         unified: z.never().optional()
     })), z.object({
@@ -2191,6 +2205,7 @@ export const agentEventSchema: z.ZodSchema<AgentEvent> = z.lazy(() => z.union([z
         state: z.never().optional(),
         text: z.never().optional(),
         title: z.never().optional(),
+        to: z.never().optional(),
         tool: z.never().optional(),
         unified: z.never().optional()
     })), z.object({
@@ -2237,6 +2252,7 @@ export const agentEventSchema: z.ZodSchema<AgentEvent> = z.lazy(() => z.union([z
         state: z.never().optional(),
         text: z.never().optional(),
         title: z.never().optional(),
+        to: z.never().optional(),
         tool: z.never().optional(),
         unified: z.never().optional()
     })), z.object({
@@ -2283,6 +2299,7 @@ export const agentEventSchema: z.ZodSchema<AgentEvent> = z.lazy(() => z.union([z
         state: z.never().optional(),
         text: z.never().optional(),
         title: z.never().optional(),
+        to: z.never().optional(),
         tool: z.never().optional(),
         unified: z.never().optional()
     })), z.object({
@@ -2329,6 +2346,7 @@ export const agentEventSchema: z.ZodSchema<AgentEvent> = z.lazy(() => z.union([z
         state: z.never().optional(),
         text: z.never().optional(),
         title: z.never().optional(),
+        to: z.never().optional(),
         tool: z.never().optional(),
         unified: z.never().optional()
     })), z.object({
@@ -2375,6 +2393,7 @@ export const agentEventSchema: z.ZodSchema<AgentEvent> = z.lazy(() => z.union([z
         state: z.never().optional(),
         text: z.never().optional(),
         title: z.never().optional(),
+        to: z.never().optional(),
         tool: z.never().optional(),
         unified: z.never().optional()
     })), z.object({
@@ -2421,6 +2440,7 @@ export const agentEventSchema: z.ZodSchema<AgentEvent> = z.lazy(() => z.union([z
         state: z.never().optional(),
         text: z.never().optional(),
         title: z.never().optional(),
+        to: z.never().optional(),
         tool: z.never().optional(),
         unified: z.never().optional()
     })), z.object({
@@ -2467,6 +2487,7 @@ export const agentEventSchema: z.ZodSchema<AgentEvent> = z.lazy(() => z.union([z
         state: z.never().optional(),
         text: z.never().optional(),
         title: z.never().optional(),
+        to: z.never().optional(),
         tool: z.never().optional(),
         unified: z.never().optional()
     })), z.object({
@@ -2513,6 +2534,7 @@ export const agentEventSchema: z.ZodSchema<AgentEvent> = z.lazy(() => z.union([z
         skills: z.never().optional(),
         state: z.never().optional(),
         title: z.never().optional(),
+        to: z.never().optional(),
         tool: z.never().optional(),
         unified: z.never().optional()
     })), z.object({
@@ -2559,6 +2581,7 @@ export const agentEventSchema: z.ZodSchema<AgentEvent> = z.lazy(() => z.union([z
         state: z.never().optional(),
         text: z.never().optional(),
         title: z.never().optional(),
+        to: z.never().optional(),
         tool: z.never().optional(),
         unified: z.never().optional()
     })), z.object({
@@ -2605,6 +2628,7 @@ export const agentEventSchema: z.ZodSchema<AgentEvent> = z.lazy(() => z.union([z
         state: z.never().optional(),
         text: z.never().optional(),
         title: z.never().optional(),
+        to: z.never().optional(),
         tool: z.never().optional(),
         unified: z.never().optional()
     })), z.object({
@@ -2647,6 +2671,101 @@ export const agentEventSchema: z.ZodSchema<AgentEvent> = z.lazy(() => z.union([z
         resets_at: z.never().optional(),
         result: z.never().optional(),
         server: z.never().optional(),
+        skills: z.never().optional(),
+        state: z.never().optional(),
+        text: z.never().optional(),
+        title: z.never().optional(),
+        to: z.never().optional(),
+        tool: z.never().optional(),
+        unified: z.never().optional()
+    })), z.object({
+        type: z.literal("cleared")
+    }).and(z.object({
+        account: z.never().optional(),
+        answers: z.never().optional(),
+        app: z.never().optional(),
+        attachments: z.never().optional(),
+        automatic: z.never().optional(),
+        cli_session_id: z.never().optional(),
+        code: z.never().optional(),
+        commands: z.never().optional(),
+        context_tokens: z.never().optional(),
+        context_window: z.never().optional(),
+        cost_usd: z.never().optional(),
+        count: z.never().optional(),
+        decision: z.never().optional(),
+        duration_ms: z.never().optional(),
+        event: z.never().optional(),
+        file: z.never().optional(),
+        from: z.never().optional(),
+        id: z.never().optional(),
+        input: z.never().optional(),
+        is_error: z.never().optional(),
+        kind: z.never().optional(),
+        left: z.never().optional(),
+        message: z.never().optional(),
+        model: z.never().optional(),
+        models: z.never().optional(),
+        modes: z.never().optional(),
+        name: z.never().optional(),
+        output: z.never().optional(),
+        parent: z.never().optional(),
+        path: z.never().optional(),
+        queued: z.never().optional(),
+        raw: z.never().optional(),
+        remembered: z.never().optional(),
+        resets_at: z.never().optional(),
+        result: z.never().optional(),
+        server: z.never().optional(),
+        shown: z.never().optional(),
+        skills: z.never().optional(),
+        state: z.never().optional(),
+        text: z.never().optional(),
+        title: z.never().optional(),
+        to: z.never().optional(),
+        tool: z.never().optional(),
+        unified: z.never().optional()
+    })), z.object({
+        type: z.literal("moved"),
+        from: z.string(),
+        to: z.string()
+    }).and(z.object({
+        account: z.never().optional(),
+        answers: z.never().optional(),
+        app: z.never().optional(),
+        attachments: z.never().optional(),
+        automatic: z.never().optional(),
+        cli_session_id: z.never().optional(),
+        code: z.never().optional(),
+        commands: z.never().optional(),
+        context_tokens: z.never().optional(),
+        context_window: z.never().optional(),
+        cost_usd: z.never().optional(),
+        count: z.never().optional(),
+        decision: z.never().optional(),
+        duration_ms: z.never().optional(),
+        event: z.never().optional(),
+        file: z.never().optional(),
+        id: z.never().optional(),
+        input: z.never().optional(),
+        is_error: z.never().optional(),
+        kind: z.never().optional(),
+        left: z.never().optional(),
+        message: z.never().optional(),
+        model: z.never().optional(),
+        models: z.never().optional(),
+        modes: z.never().optional(),
+        name: z.never().optional(),
+        output: z.never().optional(),
+        parent: z.never().optional(),
+        path: z.never().optional(),
+        queued: z.never().optional(),
+        raw: z.never().optional(),
+        remembered: z.never().optional(),
+        resets_at: z.never().optional(),
+        result: z.never().optional(),
+        server: z.never().optional(),
+        shown: z.never().optional(),
         skills: z.never().optional(),
         state: z.never().optional(),
         text: z.never().optional(),
@@ -2697,6 +2816,7 @@ export const agentEventSchema: z.ZodSchema<AgentEvent> = z.lazy(() => z.union([z
         state: z.never().optional(),
         text: z.never().optional(),
         title: z.never().optional(),
+        to: z.never().optional(),
         tool: z.never().optional(),
         unified: z.never().optional()
     }))]));

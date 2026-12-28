@@ -170,6 +170,11 @@ pub enum AgentEvent {
     /// Its terminal closed: what was said there comes before this, when it could be read
     /// (`shown`). `remembered`: the CLI goes on with it. Produced by Nexum, stored in the history.
     CliClosed { shown: bool, remembered: bool },
+    /// "/clear": the agent knows nothing of what is above. Produced by Nexum, stored in the
+    /// history.
+    Cleared,
+    /// The chat moved to another project; both by name. Produced by Nexum, stored in the history.
+    Moved { from: String, to: String },
     /// A line the adapter does not understand yet. Kept instead of dropped so a
     /// CLI upgrade that adds new event types never breaks a session.
     Unknown { raw: String },

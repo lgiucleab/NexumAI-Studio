@@ -45,6 +45,7 @@ import { LinkDialog, LinkItems } from '../links/LinkMark'
 import { BulkMenu } from './BulkMenu'
 import { ChildItems } from './ChildItems'
 import { DeleteChats } from './DeleteChats'
+import { MoveToProject } from './MoveToProject'
 import { NameDialog } from './NameDialog'
 import { OpenInEditorItem } from './OpenInEditor'
 import { useSelection } from './selection'
@@ -206,6 +207,7 @@ export function ChatMenu({
                 {t('chatMenu.organize')}
               </ContextMenuSubTrigger>
               <ContextMenuSubContent>
+                <MoveToProject session={session} />
                 <ContextMenuSub>
                   <ContextMenuSubTrigger>
                     <FolderInputIcon aria-hidden />

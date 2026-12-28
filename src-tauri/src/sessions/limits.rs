@@ -4,7 +4,7 @@
 //! account, and when, is decided in `src/stores/limits.ts`.
 
 use super::service::{ServiceError, SessionService};
-use super::{Local, SessionMode, messages};
+use super::{SessionMode, messages};
 use crate::accounts::{self, Account, shared};
 use crate::adapters::{ClientKind, limit};
 use crate::events::AgentEvent;
@@ -199,11 +199,7 @@ impl SessionService {
             if terminal || session.mode == SessionMode::Cli {
                 return Err(ServiceError::NoCopy);
             }
-            sessions::set_cli_session_id(&self.db, session_id, None)?;
-            sessions::set_fork_from(&self.db, session_id, None)?;
-            sessions::set_local(&self.db, session_id, Local::ForkAt, None)?;
-            sessions::set_local(&self.db, session_id, Local::CliPoint, None)?;
-            sessions::set_local(&self.db, session_id, Local::Recap, Some("1"))?;
+            self.forget(session_id, Some("1"))?;
         }
         sessions::set_account(&self.db, session_id, account_id)?;
         let e = AgentEvent::AccountSwitched {

@@ -24,36 +24,57 @@ pub struct Project {
     /// `None` = synced from another device, no folder chosen here yet.
     pub path: Option<PathBuf>,
     pub created_at: i64,
+    /// Not a project: the chats without one, each in a folder of its own inside `path`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[specta(optional)]
+    pub scratch: bool,
 }
 
-/// Maps a row of `SELECT id, name, path, created_at`.
+/// Maps a row of `SELECT id, name, path, created_at, scratch`.
 fn row(r: &rusqlite::Row) -> rusqlite::Result<Project> {
     Ok(Project {
         id: uuid_from(&r.get::<_, String>(0)?)?,
         name: r.get(1)?,
         path: r.get::<_, Option<String>>(2)?.map(PathBuf::from),
         created_at: r.get(3)?,
+        scratch: r.get(4)?,
     })
 }
 
 /// Adds the folder at `path`, named after the folder. Adding the same path
 /// twice fails (the column is UNIQUE).
 pub fn add(db: &Db, path: &Path) -> Result<Project, StorageError> {
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| path.display().to_string());
+    insert(db, path, name, false)
+}
+
+/// Where this computer's chats without a project are, made at `path` the first time and called
+/// `name`.
+pub fn scratch(db: &Db, path: &Path, name: &str) -> Result<Project, StorageError> {
+    match list(db)?.into_iter().find(|p| p.scratch) {
+        Some(p) => Ok(p),
+        None => insert(db, path, name.into(), true),
+    }
+}
+
+/// Adds a project, last in the sidebar.
+fn insert(db: &Db, path: &Path, name: String, scratch: bool) -> Result<Project, StorageError> {
     let p = Project {
         id: Uuid::now_v7(),
-        name: path
-            .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_else(|| path.display().to_string()),
+        name,
         path: Some(path.to_path_buf()),
         created_at: now_ms(),
+        scratch,
     };
     db.tx(|c| {
         // Last in the sidebar: one past the highest position.
         c.execute(
-            "INSERT INTO projects (id, name, path, created_at, updated_at, position)
-             VALUES (?1, ?2, ?3, ?4, ?4, (SELECT COALESCE(MAX(position), -1) + 1 FROM projects))",
-            params![p.id.to_string(), p.name, path_text(path)?, p.created_at],
+            "INSERT INTO projects (id, name, path, created_at, updated_at, scratch, position)
+             VALUES (?1, ?2, ?3, ?4, ?4, ?5, (SELECT COALESCE(MAX(position), -1) + 1 FROM projects))",
+            params![p.id.to_string(), p.name, path_text(path)?, p.created_at, scratch],
         )?;
         outbox::enqueue(c, p.id, RecordKind::Project, false)
     })?;
@@ -64,7 +85,7 @@ pub fn add(db: &Db, path: &Path) -> Result<Project, StorageError> {
 pub fn list(db: &Db) -> Result<Vec<Project>, StorageError> {
     db.with(|c| {
         let mut st = c.prepare(
-            "SELECT id, name, path, created_at FROM projects ORDER BY position, created_at, id",
+            "SELECT id, name, path, created_at, scratch FROM projects ORDER BY position, created_at, id",
         )?;
         st.query_map([], row)?.collect()
     })
@@ -74,7 +95,7 @@ pub fn list(db: &Db) -> Result<Vec<Project>, StorageError> {
 pub fn get(db: &Db, id: Uuid) -> Result<Option<Project>, StorageError> {
     db.with(|c| {
         c.query_row(
-            "SELECT id, name, path, created_at FROM projects WHERE id = ?1",
+            "SELECT id, name, path, created_at, scratch FROM projects WHERE id = ?1",
             [id.to_string()],
             row,
         )
@@ -169,6 +190,39 @@ mod tests {
             get(&db, p.id).unwrap().unwrap().path.unwrap(),
             Path::new("/code/b")
         );
+    }
+
+    #[test]
+    fn chats_without_a_project_stay_here_until_they_get_one() {
+        let (_d, db) = test_db();
+        db.with(|c| crate::sync::outbox::set_enabled(c, true))
+            .unwrap();
+        let none = scratch(&db, Path::new("/data/scratch"), "No project").unwrap();
+        assert_eq!(scratch(&db, Path::new("/data/scratch"), "x").unwrap(), none);
+        let s = crate::sessions::fixture::session(&db);
+        let to = s.project_id;
+        db.with(|c| {
+            c.execute("UPDATE sessions SET project_id = ?1", [none.id.to_string()])?;
+            c.execute("DELETE FROM sync_outbox", [])
+        })
+        .unwrap();
+        let queued = || -> Vec<String> {
+            db.with(|c| {
+                c.prepare("SELECT kind FROM sync_outbox ORDER BY kind")?
+                    .query_map([], |r| r.get(0))?
+                    .collect()
+            })
+            .unwrap()
+        };
+        let said = crate::events::AgentEvent::TextDelta { text: "hi".into() };
+        crate::sessions::messages::append(&db, s.id, "assistant", &said).unwrap();
+        crate::sessions::set_title(&db, s.id, "new").unwrap();
+        rename(&db, none.id, "Nothing").unwrap();
+        assert!(queued().is_empty(), "{:?}", queued());
+        crate::sessions::move_to(&db, s.id, to).unwrap();
+        assert_eq!(queued(), ["message", "session"]);
+        assert!(crate::sessions::list(&db, none.id).unwrap().is_empty());
+        assert_eq!(crate::sessions::list(&db, to).unwrap().len(), 1);
     }
 
     #[test]

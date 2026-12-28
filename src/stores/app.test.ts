@@ -31,6 +31,8 @@ const NAMES = [
   'accountsStatus',
   'usageLatest',
   'projectsList',
+  'projectsScratch',
+  'sessionsMove',
   'projectsAdd',
   'projectsPickFolder',
   'sessionsList',
@@ -201,7 +203,8 @@ const {
   compareOpen,
   sideKey,
   shownSideChat,
-  activeLayout
+  activeLayout,
+  folderOf
 } = await import('./app')
 const { setChatPrefs } = await import('../lib/chat-prefs')
 const { useCrashed } = await import('./restart')
@@ -2550,4 +2553,34 @@ test('text that was not sent is back in its box after a restart', async () => {
   await useApp.getState().load()
   expect(useApp.getState().prefill.s1).toBeUndefined()
   delete impl.draftsList
+})
+
+test('a moved chat leaves its project and stays on screen in the other', async () => {
+  const other = { ...project, id: 'p2', name: 'api' }
+  impl.projectsList = () => [project, other]
+  let at = 'p1'
+  impl.sessionsList = (id) => (id === at ? [session('s1', { projectId: at })] : [])
+  impl.sessionsMove = () => void (at = 'p2')
+  await useApp.getState().load()
+  await useApp.getState().open({ kind: 'session', id: 's1', view: 'chat' })
+  await useApp.getState().moveChat('s1', 'p2')
+  const s = useApp.getState()
+  expect([s.sessions.p1, s.sessions.p2.map((x) => x.id)]).toEqual([[], ['s1']])
+  expect(s.activeProject).toBe('p2')
+  expect(allTabs(s.layouts.p1)).toEqual([])
+  expect(allTabs(s.layouts.p2)).toMatchObject([{ kind: 'session', id: 's1' }])
+})
+
+test('a chat without a project gets its own group once, and its own folder', async () => {
+  const none = { ...project, id: 'p0', name: 'No project', path: '/data/scratch', scratch: true }
+  impl.projectsScratch = () => none
+  impl.sessionsList = (id) => (id === 'p0' ? [session('s1', { projectId: 'p0' })] : [])
+  await useApp.getState().load()
+  await useApp.getState().newLooseChat()
+  await useApp.getState().newLooseChat()
+  const s = useApp.getState()
+  expect(s.projects.map((p) => p.id)).toEqual(['p1', 'p0'])
+  expect(focusedContent(s)).toEqual({ kind: 'draft', projectId: 'p0' })
+  const chats = { ...s, sessions: { p0: [session('s1', { projectId: 'p0', worktreePath: null })] } }
+  expect(folderOf(chats, { sessionId: 's1' })).toBe('/data/scratch/s1')
 })

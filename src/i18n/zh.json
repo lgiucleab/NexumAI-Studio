@@ -29,7 +29,9 @@
       "busy": "该会话正在运行。请先停止它。",
       "already_answered": "已回答。",
       "bad_nest": "聊天不能嵌套在自身下、其子聊天下，或其他项目的聊天下。",
-      "no_copy": "此智能体无法复制对话，因此不能在其他标签页中继续。聊天保持原样。"
+      "no_copy": "此智能体无法复制对话，因此不能在其他标签页中继续。聊天保持原样。",
+      "in_team": "团队聊天无法执行此操作。",
+      "own_copy": "此聊天在自己的文件副本中工作，因此无法移动。"
     },
     "cli": {
       "missing": "智能体未安装，或 NexumAI Studio 找不到它。",
@@ -879,7 +881,10 @@
     "workingFold_one": "进行中 {{count}}",
     "workingFold_other": "进行中 {{count}}",
     "snoozed_one": "已暂缓 {{count}}",
-    "snoozed_other": "已暂缓 {{count}}"
+    "snoozed_other": "已暂缓 {{count}}",
+    "newChatWhere": "新聊天位置",
+    "noProject": "无项目",
+    "onlyHere": "仅在此电脑上"
   },
   "shell": {
     "startupFailed": "NexumAI Studio 无法启动",
@@ -1303,7 +1308,8 @@
       "sideChip": "侧边聊天",
       "sideOff": "改为发送到此聊天",
       "sidePlaceholder": "另问一个问题",
-      "mcp": "显示此聊天的 MCP 服务器"
+      "mcp": "显示此聊天的 MCP 服务器",
+      "clear": "智能体会忘记此聊天并重新开始"
     },
     "find": {
       "label": "在聊天中查找",
@@ -1432,7 +1438,8 @@
     "start": {
       "title": "我们在 {{project}} 中做点什么？",
       "terminal": "打开终端",
-      "browser": "打开浏览器"
+      "browser": "打开浏览器",
+      "titleLoose": "我们要做什么？"
     },
     "accountPill": "{{client}} · {{name}}",
     "tryAgain": "重试",
@@ -1484,7 +1491,18 @@
     "libraryFrames_one": "{{count}} 行来自库",
     "libraryFrames_other": "{{count}} 行来自库",
     "sources_one": "使用了 {{count}} 个来源",
-    "sources_other": "使用了 {{count}} 个来源"
+    "sources_other": "使用了 {{count}} 个来源",
+    "cleared": "智能体从这里重新开始",
+    "moved": "已从 {{from}} 移到 {{to}}",
+    "switch": {
+      "title": "用 {{agent}} 继续？",
+      "now": "此聊天目前使用 {{agent}}。",
+      "here": "在此聊天中继续",
+      "hereHint": "{{agent}} 会先阅读此聊天的文字。这会用掉一部分套餐额度。不包括图片和工具输出。",
+      "fresh": "开始新聊天",
+      "freshHint": "{{agent}} 会收到此聊天的摘要。此聊天保持不变。",
+      "go": "继续"
+    }
   },
   "panes": {
     "terminal": "终端",
@@ -2680,7 +2698,8 @@
     "textSize": "文字大小和宽度…",
     "loseTitle": "这些独立副本中有其他地方没有的工作，将会丢失：",
     "loseUnknown": "无法检查更改",
-    "writeTitle": "编写新标题"
+    "writeTitle": "编写新标题",
+    "moveToProject": "移到项目"
   },
   "sectionMenu": {
     "title": "新建分区",

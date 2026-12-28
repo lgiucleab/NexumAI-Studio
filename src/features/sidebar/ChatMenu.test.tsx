@@ -209,3 +209,21 @@ test('Snooze puts the chat away for the time picked; a snoozed one can be woken'
   fireEvent.click(screen.getByRole('menuitem', { name: en.chatMenu.unsnooze }))
   expect(updateSession).toHaveBeenLastCalledWith('s1', { snoozedUntil: null })
 })
+
+test('a chat moves to another project; one with its own copy of the files cannot', () => {
+  const moveChat = vi.fn(async () => {})
+  const other = { ...project, id: 'p2', name: 'api' }
+  useApp.setState({ projects: [project, other], moveChat })
+  openMenu()
+  sub(en.chatMenu.organize)
+  expect(screen.getByRole('menuitem', { name: en.chatMenu.moveToProject })).toHaveAttribute(
+    'data-disabled'
+  )
+  cleanup()
+  openMenu({ worktreePath: null })
+  sub(en.chatMenu.organize)
+  sub(en.chatMenu.moveToProject)
+  expect(screen.queryByRole('menuitem', { name: project.name })).toBeNull()
+  fireEvent.click(screen.getByRole('menuitem', { name: 'api' }))
+  expect(moveChat).toHaveBeenCalledWith('s1', 'p2')
+})
