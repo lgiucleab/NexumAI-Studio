@@ -73,7 +73,7 @@ Add as many accounts as you have. Signing in to Claude takes one click and your 
 <img src="docs/images/phone.png" alt="The phone page: the list of chats, and a chat where Claude asks to run the tests" width="560">
 </div>
 
-- Answer your agents from your phone. There is no app to install: scan a code and it opens in the browser. The computer has to be on with the app open, and each side shows when someone is writing on the other.
+- Answer your agents from your phone. There is no app to install: scan a code and it opens in the browser. The computer has to be on with the app open, and each side shows when someone is writing on the other. From the phone you can also start chats, queue messages, send photos, look at changes, commit, push and merge, and get an alert when a chat needs you. The app can keep running beside the clock when you close its window.
 - Sync your chats and settings between computers, end-to-end encrypted and free.
 - Run agents on a Linux or macOS computer you reach by SSH, or in WSL. They keep working when the connection drops. The app installs a small helper there, only after you say yes.
 - Set up your own Telegram bot and write to it from anywhere. The agent works on your computer and asks before it edits.

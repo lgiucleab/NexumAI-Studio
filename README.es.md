@@ -73,7 +73,7 @@ Añade todas las cuentas que tengas. Para entrar en Claude basta un clic y tu na
 <img src="docs/images/phone.png" alt="La página del móvil: la lista de chats y un chat en el que Claude pide ejecutar las pruebas" width="560">
 </div>
 
-- Responde a tus agentes desde el móvil. No hay que instalar nada: escaneas un código y se abre en el navegador. El ordenador tiene que estar encendido y con la app abierta, y cada lado muestra cuándo alguien escribe en el otro.
+- Responde a tus agentes desde el móvil. No hay que instalar nada: escaneas un código y se abre en el navegador. El ordenador tiene que estar encendido y con la app abierta, y cada lado muestra cuándo alguien escribe en el otro. Desde el móvil también puedes empezar chats, poner mensajes en cola, enviar fotos, ver los cambios, hacer commit, push y merge, y recibir un aviso cuando un chat te necesita. La app puede seguir junto al reloj cuando cierras su ventana.
 - Sincroniza tus chats y ajustes entre ordenadores, con cifrado de extremo a extremo y gratis.
 - Ejecuta agentes en un ordenador con Linux o macOS al que llegues por SSH, o en WSL. Siguen trabajando si se corta la conexión. La app instala allí un pequeño ayudante, solo si aceptas.
 - Configura tu propio bot de Telegram y escríbele desde donde quieras. El agente trabaja en tu ordenador y te pregunta antes de editar.
