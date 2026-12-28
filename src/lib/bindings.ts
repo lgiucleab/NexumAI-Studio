@@ -1726,6 +1726,20 @@ export type NodeState = "ok" | "missing" |
 /**  The global npm folder needs admin rights. */
 "not-writable";
 
+/**  A chat that can be brought in. */
+export type OldChat = {
+	/**  The CLI's own id for it. */
+	id: string,
+	accountId: string,
+	client: ClientKind,
+	title: string,
+	folder: string,
+	/**  The project of that folder; none has it yet: importing adds one. */
+	projectId: string | null,
+	/**  When it was last used (Unix ms). */
+	at: number,
+};
+
 /**  A worktree made outside Nexum. */
 export type OtherWorktree = {
 	/**  Where a chat works in it: the project's own subfolder, when it has one. */

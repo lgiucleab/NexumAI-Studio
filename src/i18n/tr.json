@@ -607,7 +607,23 @@
       "starRename": "Yeniden adlandır",
       "starRenameOf": "{{name}} adını değiştir",
       "starUp": "{{name}} yukarı taşı",
-      "starDown": "{{name}} aşağı taşı"
+      "starDown": "{{name}} aşağı taşı",
+      "import": {
+        "title": "Sohbetleri içe aktar",
+        "description": "Claude Code veya Codex ile bu uygulama dışında yaptığınız sohbetleri getirin ve sürdürün.",
+        "open": "İçe aktar…",
+        "looking": "Sohbetler aranıyor…",
+        "none": "Bu bilgisayarda başka sohbet bulunamadı.",
+        "newProject": "(proje olarak eklenecek)",
+        "more": "{{n}} tane daha göster",
+        "sync": "Eşitleme açık; içe aktarılan sohbetler şifreli olarak diğer cihazlarınıza da gider.",
+        "go": "İçe aktar {{n}}",
+        "going": "{{of}} sohbetten {{n}}. içe aktarılıyor…",
+        "found_one": "Bu bilgisayarda {{count}} sohbet bulundu. Aslı olduğu gibi kalır.",
+        "found_other": "Bu bilgisayarda {{count}} sohbet bulundu. Asılları olduğu gibi kalır.",
+        "done_one": "{{count}} sohbet içe aktarıldı",
+        "done_other": "{{count}} sohbet içe aktarıldı"
+      }
     },
     "pet": {
       "title": "Evcil hayvan",

@@ -15,7 +15,7 @@ use std::path::Path;
 
 /// How much of a conversation's end is read (Orca's limit).
 /// shortcut: a longer stay in the terminal shows only its last part, read in pieces if it matters.
-const MOST: u64 = 8 * 1024 * 1024;
+pub(super) const MOST: u64 = 8 * 1024 * 1024;
 
 /// What the CLIs write in the user's place (Orca's list).
 const NOT_THE_USER: [&str; 21] = [
@@ -44,10 +44,39 @@ const NOT_THE_USER: [&str; 21] = [
 
 /// One message: who wrote it, what, and when (Unix ms).
 #[derive(Debug, PartialEq)]
-struct Said {
+pub(super) struct Said {
     user: bool,
     text: String,
-    at: i64,
+    pub at: i64,
+}
+
+impl Said {
+    /// As the chat's history keeps it: the role and the event.
+    pub fn event(self) -> (&'static str, AgentEvent) {
+        if self.user {
+            let event = AgentEvent::UserMessage {
+                text: self.text,
+                attachments: Vec::new(),
+                from: None,
+            };
+            ("user", event)
+        } else {
+            ("assistant", AgentEvent::TextDelta { text: self.text })
+        }
+    }
+}
+
+/// What the user wrote in a line of the file, if it is a message of theirs.
+pub(super) fn asked(client: ClientKind, line: &Value) -> Option<String> {
+    let line = std::slice::from_ref(line);
+    let all = match client {
+        ClientKind::Codex => codex(line),
+        _ => claude(line),
+    };
+    let (_, text, _) = all.into_iter().find(|(user, ..)| *user)?;
+    let text = text.trim();
+    let theirs = !text.is_empty() && !NOT_THE_USER.iter().any(|p| text.starts_with(p));
+    theirs.then(|| text.to_string())
 }
 
 /// The time of a line in the file.
@@ -148,7 +177,7 @@ fn codex(lines: &[Value]) -> Vec<(bool, String, &Value)> {
 }
 
 /// What was said since then (Unix ms). An answer's parts are one message, as the chat shows them.
-fn said(client: ClientKind, text: &str, since: i64) -> Vec<Said> {
+pub(super) fn said(client: ClientKind, text: &str, since: i64) -> Vec<Said> {
     // The first line may be cut in half.
     let lines: Vec<Value> = text
         .lines()
@@ -216,17 +245,9 @@ impl SessionService {
         };
         let shown = talk.is_some();
         for s in talk.unwrap_or_default() {
-            let (role, event) = if s.user {
-                let event = AgentEvent::UserMessage {
-                    text: s.text,
-                    attachments: Vec::new(),
-                    from: None,
-                };
-                ("user", event)
-            } else {
-                ("assistant", AgentEvent::TextDelta { text: s.text })
-            };
-            messages::append_at(&self.db, session.id, role, &event, s.at)?;
+            let at = s.at;
+            let (role, event) = s.event();
+            messages::append_at(&self.db, session.id, role, &event, at)?;
         }
         let event = AgentEvent::CliClosed {
             shown,

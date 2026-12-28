@@ -607,7 +607,23 @@
       "starRename": "이름 바꾸기",
       "starRenameOf": "{{name}} 이름 바꾸기",
       "starUp": "{{name}} 위로",
-      "starDown": "{{name}} 아래로"
+      "starDown": "{{name}} 아래로",
+      "import": {
+        "title": "채팅 가져오기",
+        "description": "이 앱 밖에서 Claude Code나 Codex와 나눈 채팅을 가져와 계속하세요.",
+        "open": "가져오기…",
+        "looking": "채팅을 찾는 중…",
+        "none": "이 컴퓨터에서 다른 채팅을 찾지 못했습니다.",
+        "newProject": "(프로젝트로 추가됨)",
+        "more": "{{n}}개 더 보기",
+        "sync": "동기화가 켜져 있어 가져온 채팅이 암호화되어 다른 기기에도 전송됩니다.",
+        "go": "가져오기 {{n}}",
+        "going": "{{of}}개 중 {{n}}번째 가져오는 중…",
+        "found_one": "이 컴퓨터에서 채팅 {{count}}개를 찾았습니다. 원본은 그대로 남습니다.",
+        "found_other": "이 컴퓨터에서 채팅 {{count}}개를 찾았습니다. 원본은 그대로 남습니다.",
+        "done_one": "채팅 {{count}}개를 가져왔습니다",
+        "done_other": "채팅 {{count}}개를 가져왔습니다"
+      }
     },
     "pet": {
       "title": "펫",

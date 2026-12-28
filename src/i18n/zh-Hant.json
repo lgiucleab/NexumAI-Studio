@@ -607,7 +607,23 @@
       "starRename": "重新命名",
       "starRenameOf": "重新命名 {{name}}",
       "starUp": "上移 {{name}}",
-      "starDown": "下移 {{name}}"
+      "starDown": "下移 {{name}}",
+      "import": {
+        "title": "匯入聊天",
+        "description": "匯入你在此應用程式之外與 Claude Code 或 Codex 的聊天，並繼續進行。",
+        "open": "匯入…",
+        "looking": "正在尋找聊天…",
+        "none": "在此電腦上沒有找到其他聊天。",
+        "newProject": "（將新增為專案）",
+        "more": "再顯示 {{n}} 個",
+        "sync": "同步已開啟，匯入的聊天也會加密傳送到你的其他裝置。",
+        "go": "匯入 {{n}}",
+        "going": "正在匯入第 {{n}} 個，共 {{of}} 個…",
+        "found_one": "在此電腦上找到 {{count}} 個聊天。原件保持不變。",
+        "found_other": "在此電腦上找到 {{count}} 個聊天。原件保持不變。",
+        "done_one": "已匯入 {{count}} 個聊天",
+        "done_other": "已匯入 {{count}} 個聊天"
+      }
     },
     "pet": {
       "title": "寵物",

@@ -607,7 +607,23 @@
       "starRename": "Renommer",
       "starRenameOf": "Renommer {{name}}",
       "starUp": "Monter {{name}}",
-      "starDown": "Descendre {{name}}"
+      "starDown": "Descendre {{name}}",
+      "import": {
+        "title": "Importer des conversations",
+        "description": "Récupérez les conversations menées avec Claude Code ou Codex en dehors de cette application, et poursuivez-les.",
+        "open": "Importer…",
+        "looking": "Recherche de conversations…",
+        "none": "Aucune autre conversation trouvée sur cet ordinateur.",
+        "newProject": "(sera ajouté comme projet)",
+        "more": "Afficher {{n}} de plus",
+        "sync": "La synchronisation est activée : les conversations importées vont aussi sur vos autres appareils, chiffrées.",
+        "go": "Importer {{n}}",
+        "going": "Importation {{n}} sur {{of}}…",
+        "found_one": "{{count}} conversation trouvée sur cet ordinateur. L'original reste tel quel.",
+        "found_other": "{{count}} conversations trouvées sur cet ordinateur. Les originaux restent tels quels.",
+        "done_one": "{{count}} conversation importée",
+        "done_other": "{{count}} conversations importées"
+      }
     },
     "pet": {
       "title": "Compagnon",

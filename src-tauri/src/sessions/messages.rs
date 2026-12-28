@@ -38,30 +38,39 @@ pub fn append_at(
     event: &AgentEvent,
     at: i64,
 ) -> Result<i64, StorageError> {
+    db.tx(|c| append_in(c, session_id, role, event, at))
+}
+
+/// [`append_at`] as part of a larger change.
+pub(super) fn append_in(
+    c: &rusqlite::Connection,
+    session_id: Uuid,
+    role: &str,
+    event: &AgentEvent,
+    at: i64,
+) -> rusqlite::Result<i64> {
     let payload = serde_json::to_value(event).expect("AgentEvent serializes");
     let kind = payload["type"].as_str().unwrap_or("unknown").to_string();
     let id = Uuid::now_v7();
-    db.tx(|c| {
-        // One statement, so the next seq is computed and taken atomically.
-        let seq = c.query_row(
-            "INSERT INTO messages (id, session_id, seq, role, kind, payload_json, created_at)
+    // One statement, so the next seq is computed and taken atomically.
+    let seq = c.query_row(
+        "INSERT INTO messages (id, session_id, seq, role, kind, payload_json, created_at)
              SELECT ?1, ?2, MAX(COALESCE(MAX(seq), 0),
                  COALESCE((SELECT last_seq FROM sessions WHERE id = ?2), 0)) + 1, ?3, ?4, ?5, ?6
              FROM messages WHERE session_id = ?2
              RETURNING seq",
-            params![
-                id.to_string(),
-                session_id.to_string(),
-                role,
-                kind,
-                payload.to_string(),
-                at
-            ],
-            |r| r.get(0),
-        )?;
-        outbox::enqueue(c, id, RecordKind::Message, false)?;
-        Ok(seq)
-    })
+        params![
+            id.to_string(),
+            session_id.to_string(),
+            role,
+            kind,
+            payload.to_string(),
+            at
+        ],
+        |r| r.get(0),
+    )?;
+    outbox::enqueue(c, id, RecordKind::Message, false)?;
+    Ok(seq)
 }
 
 /// Since when the session is open as a terminal (Unix ms); `None` once that was closed, or the

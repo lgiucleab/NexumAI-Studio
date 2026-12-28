@@ -607,7 +607,23 @@
       "starRename": "Umbenennen",
       "starRenameOf": "{{name}} umbenennen",
       "starUp": "{{name}} nach oben",
-      "starDown": "{{name}} nach unten"
+      "starDown": "{{name}} nach unten",
+      "import": {
+        "title": "Chats importieren",
+        "description": "Hole Chats herein, die du außerhalb dieser App mit Claude Code oder Codex hattest, und mach damit weiter.",
+        "open": "Importieren…",
+        "looking": "Chats werden gesucht…",
+        "none": "Auf diesem Computer wurden keine weiteren Chats gefunden.",
+        "newProject": "(wird als Projekt hinzugefügt)",
+        "more": "{{n}} weitere anzeigen",
+        "sync": "Die Synchronisierung ist an, daher gehen importierte Chats verschlüsselt auch auf deine anderen Geräte.",
+        "go": "{{n}} importieren",
+        "going": "{{n}} von {{of}} wird importiert…",
+        "found_one": "{{count}} Chat auf diesem Computer gefunden. Das Original bleibt, wie es ist.",
+        "found_other": "{{count}} Chats auf diesem Computer gefunden. Die Originale bleiben, wie sie sind.",
+        "done_one": "{{count}} Chat importiert",
+        "done_other": "{{count}} Chats importiert"
+      }
     },
     "pet": {
       "title": "Haustier",

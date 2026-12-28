@@ -119,6 +119,7 @@ import type {
   Marketplace,
   MergePair,
   ModelList,
+  OldChat,
   PendingDevice,
   PermissionDecision,
   PlanAnswer,
@@ -321,6 +322,7 @@ export type {
   Marketplace,
   MergePair,
   ModelList,
+  OldChat,
   PendingDevice,
   PermissionDecision,
   PlanAnswer,
@@ -1070,6 +1072,11 @@ export const sessionsSwitchClient = (id: string, accountId: string, model: strin
   call<void>('sessions_switch_client', none, { id, accountId, model })
 /** "/clear": the agent forgets the chat; its messages stay. */
 export const sessionsClear = (id: string) => call<void>('sessions_clear', none, { id })
+/** The chats the user had with Claude Code or Codex outside this app, the last used first. */
+export const importScan = () => call<OldChat[]>('import_scan', z.array(s.oldChatSchema))
+/** Brings one of them in; its folder becomes a project if none has it. */
+export const importChat = (accountId: string, id: string) =>
+  call<void>('import_chat', none, { accountId, id })
 /** Moves a chat to another project; its files stay where they are. */
 export const sessionsMove = (id: string, projectId: string) =>
   call<void>('sessions_move', none, { id, projectId })

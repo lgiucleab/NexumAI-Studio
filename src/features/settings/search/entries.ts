@@ -116,6 +116,12 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
       keywords: ['rename', 'favorite', 'order']
     },
     {
+      id: 'importChats',
+      title: 'settings.chat.import.title',
+      description: 'settings.chat.import.description',
+      keywords: ['old', 'history', 'claude code', 'codex']
+    },
+    {
       id: 'dictation',
       title: 'speech.title',
       description: 'speech.description',

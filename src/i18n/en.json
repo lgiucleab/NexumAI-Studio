@@ -607,7 +607,23 @@
       "starRename": "Rename",
       "starRenameOf": "Rename {{name}}",
       "starUp": "Move {{name}} up",
-      "starDown": "Move {{name}} down"
+      "starDown": "Move {{name}} down",
+      "import": {
+        "title": "Import chats",
+        "description": "Bring in chats you had with Claude Code or Codex outside this app, and go on with them.",
+        "open": "Import…",
+        "looking": "Looking for chats…",
+        "none": "No other chats were found on this computer.",
+        "newProject": "(will be added as a project)",
+        "more": "Show {{n}} more",
+        "sync": "Sync is on, so imported chats go to your other devices too, encrypted.",
+        "go": "Import {{n}}",
+        "going": "Importing {{n}} of {{of}}…",
+        "found_one": "Found {{count}} chat on this computer. The original stays as it is.",
+        "found_other": "Found {{count}} chats on this computer. The originals stay as they are.",
+        "done_one": "{{count}} chat imported",
+        "done_other": "{{count}} chats imported"
+      }
     },
     "pet": {
       "title": "Pet",

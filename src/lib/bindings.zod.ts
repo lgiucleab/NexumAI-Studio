@@ -943,6 +943,16 @@ export const newPrSchema = z.object({
     draft: z.boolean()
 });
 
+export const oldChatSchema = z.object({
+    id: z.string(),
+    accountId: z.string(),
+    client: clientKindSchema,
+    title: z.string(),
+    folder: z.string(),
+    projectId: z.string().nullable(),
+    at: z.number()
+});
+
 export const worktreeSourceSchema = z.union([z.literal("claude"), z.literal("gsd"), z.literal("other")]);
 
 export const remoteRecordSchema = z.object({

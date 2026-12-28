@@ -2293,6 +2293,30 @@ pub async fn sessions_clear(state: State<'_, AppState>, id: Uuid) -> Result<(), 
     Ok(state.ready()?.sessions.clear(id).await?)
 }
 
+/// The chats the user had with Claude Code or Codex outside this app.
+#[tauri::command]
+pub async fn import_scan(
+    state: State<'_, AppState>,
+) -> Result<Vec<sessions::import::OldChat>, ApiError> {
+    let db = state.ready()?.db.clone();
+    let run = move || sessions::import::scan(&db, &home_dir());
+    Ok(tokio::task::spawn_blocking(run).await.expect("scan runs")?)
+}
+
+/// Brings one of them in.
+#[tauri::command]
+pub async fn import_chat(
+    state: State<'_, AppState>,
+    account_id: Uuid,
+    id: String,
+) -> Result<(), ApiError> {
+    let db = state.ready()?.db.clone();
+    let run = move || sessions::import::run(&db, &home_dir(), account_id, &id);
+    Ok(tokio::task::spawn_blocking(run)
+        .await
+        .expect("import runs")?)
+}
+
 /// Moves a chat to another project; its files stay where they are.
 #[tauri::command]
 pub async fn sessions_move(

@@ -18,6 +18,7 @@ import { modelsOf, useModels, useStars } from '../../../stores/models'
 import { useApp } from '../../../stores/app'
 import { displayModel } from '../../chat/modelName'
 import { MoreOptions, ROWS, Segmented, SettingRow } from '../rows'
+import { ImportChats } from './ImportChats'
 import { SpeechModels } from './SpeechModels'
 import { StarredModels } from './StarredModels'
 
@@ -132,6 +133,7 @@ export function ChatSection() {
           <WriterSelect />
         </SettingRow>
         <StarredModels />
+        <ImportChats />
       </div>
       <SpeechModels />
       <MoreOptions>

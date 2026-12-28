@@ -424,6 +424,8 @@ export type Actions = {
   clearChat(sessionId: string): Promise<void>
   /** Moves a chat to another project, and keeps it on screen if it was. */
   moveChat(sessionId: string, projectId: string): Promise<void>
+  /** Reads the projects and their chats again, after an import. */
+  reloadProjects(): Promise<void>
   /** Opens a new chat without a project. */
   newLooseChat(): Promise<void>
   /** Opens two new chats side by side, one per account, and sends `text` to both. */
@@ -2833,6 +2835,14 @@ export const useApp = create<State & Actions>()((set, get) => {
         set({ projects })
       }
       void get().refreshCounts(projectId)
+    },
+
+    async reloadProjects() {
+      const projects = await attempt(() => api.projectsList())
+      if (projects) {
+        set({ projects })
+        await Promise.all(projects.map((p) => refreshSessions(p.id)))
+      }
     },
 
     async refreshQueue() {

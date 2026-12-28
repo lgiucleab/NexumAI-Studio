@@ -607,7 +607,23 @@
       "starRename": "Renombrar",
       "starRenameOf": "Renombrar {{name}}",
       "starUp": "Subir {{name}}",
-      "starDown": "Bajar {{name}}"
+      "starDown": "Bajar {{name}}",
+      "import": {
+        "title": "Importar chats",
+        "description": "Trae los chats que tuviste con Claude Code o Codex fuera de esta app y sigue con ellos.",
+        "open": "Importar…",
+        "looking": "Buscando chats…",
+        "none": "No se encontraron otros chats en este ordenador.",
+        "newProject": "(se añadirá como proyecto)",
+        "more": "Mostrar {{n}} más",
+        "sync": "La sincronización está activada, así que los chats importados van también a tus otros dispositivos, cifrados.",
+        "go": "Importar {{n}}",
+        "going": "Importando {{n}} de {{of}}…",
+        "found_one": "Se encontró {{count}} chat en este ordenador. El original se queda como está.",
+        "found_other": "Se encontraron {{count}} chats en este ordenador. Los originales se quedan como están.",
+        "done_one": "{{count}} chat importado",
+        "done_other": "{{count}} chats importados"
+      }
     },
     "pet": {
       "title": "Mascota",
