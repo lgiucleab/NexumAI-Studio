@@ -91,11 +91,11 @@ Add as many accounts as you have. Signing in to Claude takes one click and your 
 
 Download the installer for your system from the [latest release](https://github.com/lgiucleab/NexumAI-Studio/releases/latest):
 
-| System  | File        |
-| ------- | ----------- |
-| macOS   | `.dmg`      |
-| Windows | `.exe`      |
-| Linux   | `.AppImage` |
+| System  | File                                     |
+| ------- | ---------------------------------------- |
+| macOS   | `.dmg`                                   |
+| Windows | `.exe`                                   |
+| Linux   | `.AppImage` or `.deb`, for Intel and ARM |
 
 The app updates itself: when a new version is out, a banner offers **Restart to update**. In **Settings → General** you can have it only tell you, never look by itself, or wait some days after a version comes out.
 
