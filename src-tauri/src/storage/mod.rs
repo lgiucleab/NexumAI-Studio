@@ -527,6 +527,38 @@ mod tests {
     }
 
     #[test]
+    fn what_was_said_before_the_index_is_found_too() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("n.db");
+        let id = "01890000-0000-7000-8000-000000000001";
+        {
+            // A database from before the search index: migrated to 44, with two messages.
+            let mut c = Connection::open(&p).unwrap();
+            c.execute_batch(&format!("PRAGMA key = \"x'{}'\";", hex::encode(KEY)))
+                .unwrap();
+            let tx = c.transaction().unwrap();
+            for sql in &migrations::MIGRATIONS[..44] {
+                tx.execute_batch(sql).unwrap();
+            }
+            tx.execute_batch(&format!(
+                r#"INSERT INTO projects (id, name, path, created_at) VALUES ('{id}','p','/p',0);
+                 INSERT INTO accounts (id, client, name, color, created_at) VALUES ('{id}','claude','a','#fff',0);
+                 INSERT INTO sessions (id, project_id, account_id, client, title, mode, status, created_at)
+                     VALUES ('{id}','{id}','{id}','claude','t','chat','idle',0);
+                 INSERT INTO messages VALUES ('m1','{id}',1,'user','user_message','{{"type":"user_message","text":"an old question"}}',0);
+                 INSERT INTO messages VALUES ('m2','{id}',2,'assistant','error','{{"type":"error","message":"old trouble"}}',0);
+                 PRAGMA user_version = 44;"#
+            ))
+            .unwrap();
+            tx.commit().unwrap();
+        }
+        let db = Db::open(&p, &KEY).unwrap();
+        let hits = crate::sessions::messages::search(&db, "old").unwrap();
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].seq, 1);
+    }
+
+    #[test]
     fn messages_seq_is_unique_per_session() {
         let d = tempfile::tempdir().unwrap();
         let db = Db::open(&d.path().join("n.db"), &KEY).unwrap();

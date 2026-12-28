@@ -208,24 +208,39 @@ pub struct SearchHit {
 }
 
 /// Sessions whose conversation text (what the user and the CLI wrote, not
-/// tool output) contains `query`, ignoring ASCII case; newest match first,
+/// tool output) contains `query`, ignoring case; newest match first,
 /// one hit per session.
 pub fn search(db: &Db, query: &str) -> Result<Vec<SearchHit>, StorageError> {
-    // `%` and `_` are searched as text, not as LIKE wildcards.
-    let escaped = query
-        .replace('\\', "\\\\")
-        .replace('%', "\\%")
-        .replace('_', "\\_");
-    let pattern = format!("%{escaped}%");
+    // The index knows groups of three characters; a shorter text is looked for in every message.
+    let (found, pattern) = if query.chars().count() < 3 {
+        // `%` and `_` are searched as text, not as LIKE wildcards.
+        let escaped = query
+            .replace('\\', "\\\\")
+            .replace('%', "\\%")
+            .replace('_', "\\_");
+        (
+            "messages m WHERE m.kind IN ('user_message', 'text_delta')
+               AND json_extract(m.payload_json, '$.text') LIKE ?1 ESCAPE '\\'",
+            format!("%{escaped}%"),
+        )
+    } else {
+        // In quotes, so that nothing in it is read as a search command.
+        (
+            "message_text t JOIN message_rows r ON r.n = t.rowid
+             JOIN messages m ON m.id = r.message_id WHERE message_text MATCH ?1",
+            format!("\"{}\"", query.replace('"', "\"\"")),
+        )
+    };
     let rows = db.with(|c| {
-        // json_extract reads only the text, so key names like "type" never match.
-        let mut st = c.prepare(
-            "SELECT m.session_id, s.project_id, s.account_id, s.title, s.client, json_extract(m.payload_json, '$.text'), m.seq
-             FROM messages m JOIN sessions s ON s.id = m.session_id
-             WHERE m.kind IN ('user_message', 'text_delta')
-               AND json_extract(m.payload_json, '$.text') LIKE ?1 ESCAPE '\\'
-             ORDER BY m.created_at DESC, m.seq DESC",
-        )?;
+        // The newest match of each chat, then the newest of those.
+        let mut st = c.prepare(&format!(
+            "SELECT f.session_id, s.project_id, s.account_id, s.title, s.client,
+                 json_extract(m.payload_json, '$.text'), f.seq
+             FROM (SELECT m.session_id, MAX(m.seq) AS seq FROM {found} GROUP BY m.session_id) f
+             JOIN messages m ON m.session_id = f.session_id AND m.seq = f.seq
+             JOIN sessions s ON s.id = f.session_id
+             ORDER BY m.created_at DESC, f.seq DESC LIMIT {SEARCH_LIMIT}"
+        ))?;
         st.query_map([&pattern], |r| {
             Ok((
                 r.get::<_, String>(0)?,
@@ -248,9 +263,6 @@ pub fn search(db: &Db, query: &str) -> Result<Vec<SearchHit>, StorageError> {
         ) else {
             continue;
         };
-        if hits.iter().any(|h| h.session_id == session_id) {
-            continue;
-        }
         hits.push(SearchHit {
             session_id,
             project_id,
@@ -260,11 +272,13 @@ pub fn search(db: &Db, query: &str) -> Result<Vec<SearchHit>, StorageError> {
             snippet: snippet(&text, query),
             seq,
         });
-        if hits.len() == SEARCH_LIMIT {
-            break;
-        }
     }
     Ok(hits)
+}
+
+/// `c` as a small letter, as one character: places in the text must stay the same.
+fn lower_case(c: char) -> char {
+    c.to_lowercase().next().unwrap_or(c)
 }
 
 /// About 80 characters of `text` around the first match of `query`, on one
@@ -274,8 +288,8 @@ fn snippet(text: &str, query: &str) -> String {
         .chars()
         .map(|c| if c.is_whitespace() { ' ' } else { c })
         .collect();
-    let lower: Vec<char> = chars.iter().map(|c| c.to_ascii_lowercase()).collect();
-    let q: Vec<char> = query.chars().map(|c| c.to_ascii_lowercase()).collect();
+    let lower: Vec<char> = chars.iter().copied().map(lower_case).collect();
+    let q: Vec<char> = query.chars().map(lower_case).collect();
     let at = (0..=lower.len().saturating_sub(q.len()))
         .find(|&i| lower[i..].starts_with(&q))
         .unwrap_or(0);
@@ -431,6 +445,40 @@ mod tests {
         assert_eq!(hits.len(), 1);
         assert!(hits[0].snippet.contains("100% done"));
         assert!(hits[0].snippet.chars().count() <= 90, "{}", hits[0].snippet);
+    }
+
+    #[test]
+    fn the_index_follows_what_is_said_and_deleted() {
+        let (_d, db) = test_db();
+        let (a, b) = (fixture::session(&db), fixture::session(&db));
+        append(&db, a.id, "assistant", &text("Say \"hello*\" (OR not)")).unwrap();
+        for q in ["\"hello*\"", "HELLO", "(OR", "lo*\" (or"] {
+            assert_eq!(search(&db, q).unwrap().len(), 1, "{q}");
+        }
+        append(&db, a.id, "assistant", &text("Mañana SEGUIMOS")).unwrap();
+        assert!(
+            search(&db, "MAÑANA").unwrap()[0]
+                .snippet
+                .starts_with("Mañana")
+        );
+        // Many matches in one chat do not hide the other.
+        append(&db, b.id, "assistant", &text("needle")).unwrap();
+        for _ in 0..60 {
+            append(&db, a.id, "assistant", &text("needle")).unwrap();
+        }
+        assert_eq!(search(&db, "needle").unwrap().len(), 2);
+        copy(&db, a.id, fixture::session(&db).id, None).unwrap();
+        assert_eq!(search(&db, "needle").unwrap().len(), 3);
+        // With its chat, a message leaves the index too.
+        db.with(|c| c.execute("DELETE FROM sessions WHERE id = ?1", [a.id.to_string()]))
+            .unwrap();
+        assert_eq!(search(&db, "needle").unwrap().len(), 2);
+        let left = |t: &str| {
+            db.with(|c| c.query_row(&format!("SELECT COUNT(*) FROM {t}"), [], |r| r.get(0)))
+                .unwrap()
+        };
+        let said: i64 = left("messages");
+        assert_eq!((left("message_rows"), left("message_text")), (said, said));
     }
 
     #[test]

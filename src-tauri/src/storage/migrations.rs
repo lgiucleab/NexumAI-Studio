@@ -572,6 +572,33 @@ pub const MIGRATIONS: &[&str] = &[
         answer TEXT                     -- JSON; NULL = still being done
     );
     "#,
+    // 45: an index of what was said in chats, for search. It has row ids of its own: those of
+    // `messages` can change when the file is compacted. A migration that makes `messages` anew
+    // has to make the two triggers again. Local only.
+    r#"
+    CREATE TABLE message_rows (
+        n INTEGER PRIMARY KEY,
+        message_id TEXT NOT NULL UNIQUE
+    );
+    CREATE VIRTUAL TABLE message_text USING fts5(
+        text, content='', contentless_delete=1, tokenize='trigram'
+    );
+    INSERT INTO message_rows (message_id)
+        SELECT id FROM messages WHERE kind IN ('user_message', 'text_delta');
+    INSERT INTO message_text (rowid, text)
+        SELECT r.n, json_extract(m.payload_json, '$.text')
+        FROM message_rows r JOIN messages m ON m.id = r.message_id;
+    CREATE TRIGGER message_said AFTER INSERT ON messages
+    WHEN new.kind IN ('user_message', 'text_delta') BEGIN
+        INSERT INTO message_rows (message_id) VALUES (new.id);
+        INSERT INTO message_text (rowid, text)
+            SELECT n, json_extract(new.payload_json, '$.text') FROM message_rows WHERE message_id = new.id;
+    END;
+    CREATE TRIGGER message_gone AFTER DELETE ON messages BEGIN
+        DELETE FROM message_text WHERE rowid = (SELECT n FROM message_rows WHERE message_id = old.id);
+        DELETE FROM message_rows WHERE message_id = old.id;
+    END;
+    "#,
 ];
 
 /// The schema version a fully migrated database has.
