@@ -13,7 +13,8 @@ export type UpdateMode = (typeof UPDATE_MODES)[number]
 /** The waits there are, in days. */
 export const WAITS = [0, 1, 3, 7, 14, 30]
 
-type Prefs = { mode: UpdateMode; wait: number }
+/** `test`: test versions too. */
+type Prefs = { mode: UpdateMode; wait: number; test: boolean }
 
 const KEY = 'nexum.updates'
 
@@ -27,7 +28,8 @@ export function loadUpdatePrefs(): Prefs {
   }
   return {
     mode: UPDATE_MODES.find((m) => m === saved.mode) ?? 'install',
-    wait: WAITS.find((d) => d === saved.wait) ?? 0
+    wait: WAITS.find((d) => d === saved.wait) ?? 0,
+    test: saved.test === true
   }
 }
 

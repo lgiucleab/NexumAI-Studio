@@ -49,7 +49,10 @@ test('switched off, or held back by the organization, nothing is updated', async
 })
 
 test('only an agent that changed has its models read again', async () => {
-  update.mockResolvedValue(['claude'])
+  update.mockResolvedValue([
+    { client: 'claude', outcome: 'updated' },
+    { client: 'codex', outcome: 'current' }
+  ])
   await updateAgents()
   expect(useSetup.getState().loadAgents).toHaveBeenCalled()
   expect(vi.mocked(api.accountsModels).mock.calls).toEqual([['a1']])

@@ -55,6 +55,15 @@ test('a host that is new here asks about its key, and the yes goes back with it'
   ])
 })
 
+test('an old helper with programs at work is not asked about; one with nothing at work is', async () => {
+  const old = (id: string, running: number) => ({ ...row(id, true), helper: 'old', running })
+  mockIPC((cmd) => (cmd === 'ssh_hosts' ? [old('busy', 2), old('idle', 0)] : null))
+  await useHosts.getState().connect('busy')
+  expect(useHosts.getState().installing).toBeNull()
+  await useHosts.getState().connect('idle')
+  expect(useHosts.getState().installing).toEqual({ id: 'idle', name: 'idle', old: true })
+})
+
 test('at the start the hosts in use are connected by the backend, and none asks anything', async () => {
   await useHosts.getState().reconnect()
   expect(reconnects).toBe(1)

@@ -49,6 +49,8 @@ const AgentsSection = () => (
 const T = en.settings.agents
 const info = (client: ClientKind, over: Partial<AgentInfo> = {}): AgentInfo => ({
   client,
+  binary: client,
+  updates: false,
   installed: true,
   version: '1.0.0',
   needs: null,

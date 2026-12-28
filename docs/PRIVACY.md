@@ -75,10 +75,11 @@ To erase this data: Settings → Browser and passwords signs a profile out of it
 
 ## Updates, sounds, resources and company policy
 
-- **Updates.** The app looks for a new version in this project's releases on GitHub, which sees your IP address. In Settings → General you can stop it from looking by itself. It also runs Claude Code's and Codex's own update commands when they are not running, and those contact their makers; the switch "Update agents by themselves" in the same place turns that off.
+- **Updates.** The app looks for a new version in this project's releases on GitHub, which sees your IP address. In Settings → General you can stop it from looking by itself. It also runs the update commands of the agents that have one, such as Claude Code and Codex, when they are not running, and those contact their makers; the switch "Update agents by themselves" in the same place turns that off.
 - **Sounds.** If you pick your own file for a notification, the app keeps only where the file is.
 - **Resources.** To show the processor and memory in use, the app looks at the programs it started. Nothing of it is saved or sent.
 - **Company policy.** An administrator can turn anonymous usage data off, choose how updates work and limit which CLIs start. The app reads that from the computer's own settings when it opens and sends nothing about it.
+- **Problem reports.** The app writes problems down in a small log that stays on your computer: when, which part, and an error code or number, never your messages, code, emails or passwords. If the app closed by surprise, it asks at the next start whether you want to report it and shows the whole text. Only if you say yes does it open a public GitHub issue in your browser with that text filled in; GitHub gets the text then, and it is published when you submit it.
 
 ## Other computers (SSH, WSL and cloud machines)
 

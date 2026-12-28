@@ -242,7 +242,9 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
     }
   ],
   about: [
-    { id: 'checkUpdates', title: 'updates.menu', description: 'settings.updates.body' },
+    { id: 'checkUpdates', title: 'updates.menu', description: 'updates.list.hint' },
+    { id: 'testVersions', title: 'updates.test.title', keywords: ['beta'] },
+    { id: 'diagnostics', title: 'diagnostics.title', keywords: ['logs', 'crash', 'report'] },
     { id: 'credits', title: 'settings.about.credits', keywords: ['licenses'] }
   ]
 }

@@ -125,7 +125,8 @@
       "exists": "Bu adda bir öğe zaten var."
     },
     "update": {
-      "failed": "Güncelleme denetlenemedi veya yüklenemedi."
+      "failed": "Güncelleme denetlenemedi veya yüklenemedi.",
+      "package": "Paket yöneticinle güncelle."
     },
     "attachment": {
       "type": "Yalnızca görseller, .md ve PDF eklenebilir.",
@@ -433,9 +434,6 @@
       "canBeUsed": "Kullanılabilir",
       "title": "Hesaplar"
     },
-    "updates": {
-      "body": "Şimdi yeni sürüm arar."
-    },
     "about": {
       "body": "NexumAI Studio, PolyForm Noncommercial License 1.0.0 altında ticari olmayan kullanım için ücretsizdir. Ticari kullanım için bizimle iletişime geçin.",
       "credits": "Katkıda bulunanlar",
@@ -445,7 +443,9 @@
       "magicUi": "Magic UI: MIT lisansı, BlurFade hareketi için.",
       "version": "NexumAI Studio {{version}}",
       "geist": "Geist: SIL Open Font License 1.1, Copyright 2024 The Geist Project Authors, arayüz yazı tipi için.",
-      "omp": "Oh My Pi: MIT lisansı, kendi logosu için. Tam metin LICENSES/oh-my-pi.txt dosyasında."
+      "omp": "Oh My Pi: MIT lisansı, kendi logosu için. Tam metin LICENSES/oh-my-pi.txt dosyasında.",
+      "links": "Bağlantılar",
+      "privacy": "Gizlilik"
     },
     "search": "Ayarlarda ara",
     "languageSystem": "Sistem",
@@ -2309,7 +2309,23 @@
     "skipWait": "Beklemeyi bir kez atla",
     "agents": {
       "title": "Aracıları kendiliğinden güncelle",
-      "hint": "Yeni modeller Claude Code veya Codex güncellenince gelir. Güncelleme, onlar çalışmıyorken yapılır."
+      "hint": "Yeni modeller bir ajan güncellenince gelir. Güncelleme, ajan çalışmıyorken yapılır."
+    },
+    "list": {
+      "title": "Güncellemeler",
+      "hint": "Önce ajanlar ve bilgisayarlar, sonra uygulama, çünkü yeniden başlar. Ajan, düğmeye bastığında kendi güncellemesini arar.",
+      "all": "Tümünü güncelle",
+      "own": "Kendi yöntemiyle güncellenir",
+      "updating": "Güncelleniyor…",
+      "updated": "Güncellendi",
+      "current": "Güncel",
+      "busy": "Şu an çalışıyor. Durunca yeniden dene.",
+      "failed": "Güncellenemedi"
+    },
+    "test": {
+      "title": "Test sürümlerini al",
+      "hint": "Yeni özellikler daha erken, ama daha çok hatayla.",
+      "onHint": "Test sürümlerini alıyorsun. Kapatırsan, daha yeni bir bitmiş sürüm çıkana kadar bu sürüm kalır."
     }
   },
   "phone": {
@@ -4300,7 +4316,9 @@
       "destroyYes": "Yok et",
       "removeBody": "Yalnızca bu listeden çıkar. Makine çalışmaya devam eder ve ücret oluşturabilir; “Makineyi yok et” onu sonlandırır."
     },
-    "emptyHint": "Ajanları kendi sunucunda çalıştır."
+    "emptyHint": "Ajanları kendi sunucunda çalıştır.",
+    "oldBusy": "Orada çalışan: {{n}}. Bitince yardımcıyı güncelle.",
+    "oldTitle": "{{name}} eski bir yardımcı kullanıyor"
   },
   "usage": {
     "ask": {
@@ -4431,5 +4449,26 @@
     "memory": "Neredeyse hiç bellek kalmadı",
     "memoryHint": "Ajanlar ve derlemeler durabilir.",
     "see": "Neyin kullandığını gör"
+  },
+  "diagnostics": {
+    "title": "Tanılama",
+    "hint": "Uygulamanın sorunlarla ilgili yazdıkları. Bu bilgisayarda kalır. Mesajlar, kod, e-postalar ve parolalar asla yazılmaz.",
+    "last": "Son sorunlar",
+    "none": "Son 7 günde yok",
+    "count": "Son 7 günde: {{n}}",
+    "show": "Göster",
+    "hide": "Gizle",
+    "copy": "Raporu kopyala",
+    "folder": "Günlük klasörünü aç",
+    "crash": "Uygulama beklenmedik şekilde kapandı",
+    "ended": "{{name}}, {{code}} koduyla sona erdi",
+    "endedPlain": "{{name}} beklenmedik şekilde durdu",
+    "notUpdated": "{{name}} güncellenemedi",
+    "lost": "{{name}} bağlantısı koptu",
+    "lostOther": "Bir bilgisayarla bağlantı koptu",
+    "phone": "Telefon bağlantısı koptu",
+    "askBody": "Bildirmek ister misin? Gönderilecek her şey bu. Herkese açık bir GitHub kaydı olarak açılır ve orada göndermeden hiçbir şey yayımlanmaz.",
+    "never": "Bir daha sorma",
+    "open": "Raporu aç"
   }
 }

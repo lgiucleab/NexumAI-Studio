@@ -22,6 +22,7 @@ import { watchLogins } from './features/browser/logins/store'
 import { useReadShown } from './features/chat/useReadShown'
 import { Links } from './features/weblinks/Links'
 import { watchPages } from './features/browser/pages'
+import { CrashQuestion } from './features/diagnostics/CrashQuestion'
 import { InstallDialog } from './features/ssh/InstallDialog'
 import { TrustDialog } from './features/ssh/TrustDialog'
 import { startQuit } from './features/quit/store'
@@ -68,6 +69,7 @@ const OVERLAYS = [
   HookTrustDialog,
   CleanupDialogs,
   TrustDialog,
+  CrashQuestion,
   InstallDialog
 ]
 
@@ -105,7 +107,7 @@ export default function App() {
   useEffect(() => void (ready === 'ok' && useSetup.getState().loadAgents()), [ready])
   // Which models they offer, so the model menu has the newest ones before it opens.
   useEffect(() => void (ready === 'ok' && loadAllModels(useApp.getState().accounts)), [ready])
-  // Claude Code and Codex stay current, so new models arrive by themselves.
+  // The agents stay current, so new models arrive by themselves.
   useEffect(() => (ready === 'ok' ? startAgentUpdates() : undefined), [ready])
   // Tours show on their own only to first-run installs, decided once the projects are known.
   useEffect(() => {

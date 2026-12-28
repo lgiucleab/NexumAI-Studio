@@ -44,6 +44,28 @@ pub async fn version(link: &Link) -> Result<Option<u32>, SshError> {
     Ok(last_line(&out).and_then(|v| v.parse().ok()))
 }
 
+/// How many programs an older helper runs on a host: it can't be asked in this version's words,
+/// so its child processes are counted. What can't be told counts as one, so nothing is ended.
+pub async fn old_running(link: &Link) -> u32 {
+    let out = link.exec("ps -A -o pid=,ppid=,args=").await;
+    match out {
+        Ok(out) if out.code == Some(0) => children(&String::from_utf8_lossy(&out.stdout)),
+        _ => 1,
+    }
+}
+
+/// How many processes in `ps` (`pid ppid args` a line) a helper's server started.
+fn children(ps: &str) -> u32 {
+    let rows = ps.lines().filter_map(|l| {
+        let (pid, rest) = l.trim().split_once(' ')?;
+        let (parent, args) = rest.trim_start().split_once(' ')?;
+        Some((pid, parent, args))
+    });
+    let is_server = |args: &str| args.contains(".nexum-helper/nexum-helper serve");
+    let servers: Vec<_> = rows.clone().filter(|r| is_server(r.2)).collect();
+    rows.filter(|r| servers.iter().any(|s| s.0 == r.1)).count() as u32
+}
+
 /// The host's system as releases name it, like `linux-x86_64`.
 pub async fn system(link: &Link) -> Result<String, SshError> {
     let out = link.exec("uname -sm").await?;
@@ -217,6 +239,14 @@ mod tests {
         assert_eq!(name("Linux armv7l"), None);
         assert_eq!(name("MINGW64_NT-10.0 x86_64"), None);
         assert_eq!(name(""), None);
+    }
+
+    #[test]
+    fn an_old_helpers_programs_are_its_servers_children() {
+        let ps = "    1     0 /sbin/init\n  90     1 /home/u/.nexum-helper/nexum-helper serve\n\
+                  \x20 91    90 claude -p\n 92 90 -zsh\n 93 92 vim\n 94 1 claude\n";
+        assert_eq!(children(ps), 2);
+        assert_eq!(children("1 0 /sbin/init\n"), 0);
     }
 
     #[test]

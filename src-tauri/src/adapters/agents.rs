@@ -151,6 +151,7 @@ pub static AGENTS: &[AgentSpec] = &[
         binary: "opencode",
         // 1.x cannot answer ACP questions, so its question tool stays off.
         env: &[("OPENCODE_ENABLE_QUESTION_TOOL", "false")],
+        update: &["upgrade"],
         home: XDG,
         login: &["auth", "login"],
         resume: Some(Resume::Arg("--session")),

@@ -58,6 +58,7 @@ const { useSettings } = await import('../../stores/settings')
 const { useApp, initialState } = await import('../../stores/app')
 const { useUpdates } = await import('../updates/store')
 const { useSetup } = await import('../../stores/setup')
+const { useHosts } = await import('../../stores/hosts')
 const { TooltipProvider } = await import('../../components/ui/tooltip')
 const { ProfileMenu } = await import('../sidebar/ProfileMenu')
 const { SettingsWindow } = await import('./SettingsWindow')
@@ -324,7 +325,10 @@ test('updates section chooses the mode and shows an update that waits', () => {
   useUpdates.setState({ phase: 'held', until, update: { version: '0.4.0' } as never })
   page('general')
   fireEvent.click(screen.getByRole('radio', { name: en.updates.mode.check }))
-  expect(JSON.parse(localStorage.getItem('nexum.updates')!)).toEqual({ mode: 'check', wait: 0 })
+  expect(JSON.parse(localStorage.getItem('nexum.updates')!)).toMatchObject({
+    mode: 'check',
+    wait: 0
+  })
   expect(screen.getByText(en.updates.mode.checkHint)).toBeInTheDocument()
   expect(screen.getByText('Waits until January 5')).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: en.updates.skipWait }))
@@ -477,7 +481,36 @@ test('an account whose sign-in could not be checked says so and checks again', a
 
 test('about shows the app version', async () => {
   page('about')
-  expect(await screen.findByText(/9\.8\.7/)).toBeInTheDocument()
+  expect(await screen.findAllByText(/9\.8\.7/)).toHaveLength(2)
+})
+
+test('about lists what updates, and leaves a computer at work alone', async () => {
+  const list = [
+    { host: { id: 'h1', name: 'devbox' }, state: 'on', helper: 'old', running: 2 },
+    { host: { id: 'h2', name: 'away' }, state: 'off', helper: null, running: 0 }
+  ] as never
+  useHosts.setState({ list, load: async () => {} })
+  useSetup.setState({
+    agents: {
+      claude: { client: 'claude', installed: true, version: '5.0.12', updates: true },
+      gemini: { client: 'gemini', installed: true, version: '0.41.2', updates: false },
+      codex: { client: 'codex', installed: false, version: null, updates: true }
+    } as never
+  })
+  useUpdates.setState({ phase: 'package', update: null })
+  page('about')
+  const rows = within(screen.getByRole('region', { name: en.updates.list.title }))
+    .getAllByRole('listitem')
+    .map((r) => r.textContent)
+  expect(rows).toEqual([
+    'Claude5.0.12',
+    `Gemini0.41.2 · ${en.updates.list.own}`,
+    `devbox${en.ssh.oldBusy.replace('{{n}}', '2')}`,
+    `${en.app.title}${en.errors.update.package}`
+  ])
+  useUpdates.setState({ phase: 'idle' })
+  useSetup.setState({ agents: {} })
+  useHosts.setState({ list: null })
 })
 
 /** Opens the Delete account dialog from Sync and privacy. */

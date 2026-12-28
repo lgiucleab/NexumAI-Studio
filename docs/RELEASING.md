@@ -11,10 +11,12 @@ How to cut a release, the update key, and the secrets that turn on code signing.
    git push origin v0.2.0
    ```
 3. The **Release** workflow checks that the tag matches the version (`scripts/check-version.ts`). It then builds every installer and the update files into a **draft** GitHub release.
-4. Open the draft on GitHub and check the files. `latest.json` must be there and list `darwin-aarch64`, `darwin-x86_64`, `windows-x86_64` and `linux-x86_64`; without it, installed copies won't see the release. It must also have `background` (the `feed` job adds it): it tells installed copies whether this version restarts the program that keeps terminals running. Without it, they wait for a click whenever something runs. The four `nexum-helper-…` files and their `.sig` files must be there too: without them, nobody can install the helper on an SSH host. Then write the notes and click **Publish**.
+4. Open the draft on GitHub and check the files. `latest.json` must be there and list `darwin-aarch64`, `darwin-x86_64`, `windows-x86_64`, `linux-x86_64` and `linux-aarch64`; without it, installed copies won't see the release. It must also have `background` (the `feed` job adds it): it tells installed copies whether this version restarts the program that keeps terminals running. Without it, they wait for a click whenever something runs. The four `nexum-helper-…` files and their `.sig` files must be there too: without them, nobody can install the helper on an SSH host. Then write the notes and click **Publish**.
    - If `worker/` changed since the last release, deploy the server first (`cd worker && bun run deploy`). After 0.3.0 this is a must: the old server refuses sync to accounts without a subscription.
    - Publishing is what makes the release the "latest", and installed copies find it from there (`releases/latest/download/latest.json`). Nothing reaches users before you publish.
-   - Releases are never marked "prerelease", because GitHub's latest link skips those.
+   - Publishing also copies the update file to the release `beta` (`.github/workflows/beta-feed.yml`), where copies with **Get test versions** on look. Leave that release alone.
+
+**Test versions:** the same steps with a version such as `1.1.0-beta.1`. The workflow marks the release "prerelease", so only copies with **Get test versions** on find it. It opens the same data as the finished app, and an older version can't open data that a newer one changed: say so in its notes.
 
 **First release:** do a dry run first. Push a tag for the current version, check that the draft has every installer, the `.sig` files and a complete `latest.json`, then delete the draft and the tag. The matrix jobs write `latest.json` in parallel, and only a real run on GitHub shows that none of them drop a platform.
 

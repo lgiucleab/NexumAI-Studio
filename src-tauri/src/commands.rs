@@ -15,6 +15,7 @@ use crate::adapters::mcp_apps::McpAppRequest;
 use crate::adapters::models::{self, ModelList};
 use crate::adapters::pi::PiAdapter;
 use crate::adapters::pty::{KeptTerminal, PtyEvent, PtyService, command_args};
+use crate::adapters::update::AgentUpdate;
 use crate::adapters::{AdapterError, AgentAdapter, ClientKind, agents, child, install};
 use crate::background::{Background, Count, Work};
 use crate::events::{AgentEvent, PermissionDecision};
@@ -156,6 +157,8 @@ impl From<std::io::Error> for ApiError {
 
 /// Every error code the backend can send (each needs `errors.<code>` text).
 pub const ERROR_CODES: &[&str] = &[
+    "update.failed",
+    "update.package",
     "keys.failed",
     "ports.changed",
     "resources.failed",
@@ -667,7 +670,7 @@ pub async fn sessions_back(
         }
         // The line to it dropped just now.
         Err(ServiceError::Adapter(e)) => {
-            eprintln!("[background] {e}");
+            crate::app_log::note("background", ServiceError::Adapter(e).code(), None);
             Ok(None)
         }
         Err(e) => Err(e.into()),
@@ -1031,6 +1034,10 @@ pub struct AgentInfo {
     pub several_accounts: bool,
     /// What to type in the CLI to sign in, when opening it isn't enough.
     pub login_slash: Option<String>,
+    /// Its program, as the log names it.
+    pub binary: String,
+    /// Nexum can update it.
+    pub updates: bool,
     /// Takes a message into a running turn; the others stop the turn first.
     pub steers: bool,
     /// A chat can go on in the CLI's own terminal.
@@ -1061,6 +1068,8 @@ pub async fn agents_list() -> Vec<AgentInfo> {
             version,
             several_accounts: !a.home.is_empty(),
             login_slash: a.login_slash.map(String::from),
+            binary: a.binary.into(),
+            updates: !a.update.is_empty(),
             steers: !matches!(a.chat, agents::Chat::Acp(_)),
             terminal: a.resume.is_some(),
             docs: a.docs.into(),
@@ -1069,10 +1078,9 @@ pub async fn agents_list() -> Vec<AgentInfo> {
     futures_util::future::join_all(asked).await
 }
 
-/// Updates Claude Code and Codex with their own command, each only when nothing runs it; returns
-/// those whose version changed.
+/// Updates the agents that have a command for it, each only when nothing runs it.
 #[tauri::command]
-pub async fn agents_update(state: State<'_, AppState>) -> Result<Vec<ClientKind>, ApiError> {
+pub async fn agents_update(state: State<'_, AppState>) -> Result<Vec<AgentUpdate>, ApiError> {
     let ready = state.ready()?;
     let busy: Vec<_> = ready
         .sessions

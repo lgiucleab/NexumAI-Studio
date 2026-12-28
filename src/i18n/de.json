@@ -125,7 +125,8 @@
       "exists": "Etwas mit diesem Namen ist schon vorhanden."
     },
     "update": {
-      "failed": "Das Update konnte nicht gesucht oder installiert werden."
+      "failed": "Das Update konnte nicht gesucht oder installiert werden.",
+      "package": "Aktualisiere sie mit deinem Paketmanager."
     },
     "attachment": {
       "type": "Nur Bilder, .md und PDF können angehängt werden.",
@@ -433,9 +434,6 @@
       "canBeUsed": "Darf genutzt werden",
       "title": "Konten"
     },
-    "updates": {
-      "body": "Sucht jetzt nach einer neuen Version."
-    },
     "about": {
       "body": "NexumAI Studio ist für die nicht kommerzielle Nutzung kostenlos, unter der PolyForm Noncommercial License 1.0.0. Für die kommerzielle Nutzung kontaktiere uns.",
       "credits": "Danksagung",
@@ -445,7 +443,9 @@
       "magicUi": "Magic UI: MIT-Lizenz, für die BlurFade-Animation.",
       "version": "NexumAI Studio {{version}}",
       "geist": "Geist: SIL Open Font License 1.1, Copyright 2024 The Geist Project Authors, für die Schrift der Oberfläche.",
-      "omp": "Oh My Pi: MIT-Lizenz, für das eigene Logo. Vollständiger Text in LICENSES/oh-my-pi.txt."
+      "omp": "Oh My Pi: MIT-Lizenz, für das eigene Logo. Vollständiger Text in LICENSES/oh-my-pi.txt.",
+      "links": "Links",
+      "privacy": "Datenschutz"
     },
     "search": "Einstellungen durchsuchen",
     "languageSystem": "System",
@@ -2309,7 +2309,23 @@
     "skipWait": "Warten einmal überspringen",
     "agents": {
       "title": "Agenten automatisch aktualisieren",
-      "hint": "Neue Modelle kommen mit Updates von Claude Code oder Codex. Das geschieht, während sie nicht laufen."
+      "hint": "Neue Modelle kommen mit dem Update eines Agenten. Das geschieht, während er nicht läuft."
+    },
+    "list": {
+      "title": "Updates",
+      "hint": "Zuerst Agenten und Computer, dann die App, weil sie neu startet. Ein Agent sucht sein Update, wenn du auf den Knopf klickst.",
+      "all": "Alles aktualisieren",
+      "own": "Aktualisiert sich auf eigene Weise",
+      "updating": "Wird aktualisiert…",
+      "updated": "Aktualisiert",
+      "current": "Aktuell",
+      "busy": "Läuft gerade. Versuche es noch einmal, wenn er stoppt.",
+      "failed": "Update fehlgeschlagen"
+    },
+    "test": {
+      "title": "Testversionen erhalten",
+      "hint": "Neue Funktionen früher, aber mit mehr Fehlern.",
+      "onHint": "Du erhältst Testversionen. Wenn du das ausschaltest, behältst du diese Version, bis eine neuere fertige erscheint."
     }
   },
   "phone": {
@@ -4300,7 +4316,9 @@
       "destroyYes": "Löschen",
       "removeBody": "Sie verschwindet nur aus dieser Liste. Die Maschine läuft weiter und kann Geld kosten; „Maschine löschen“ beendet sie."
     },
-    "emptyHint": "Lass Agenten auf einem eigenen Server laufen."
+    "emptyHint": "Lass Agenten auf einem eigenen Server laufen.",
+    "oldBusy": "Läuft dort: {{n}}. Aktualisiere den Helfer, wenn sie fertig sind.",
+    "oldTitle": "{{name}} hat einen alten Helfer"
   },
   "usage": {
     "ask": {
@@ -4431,5 +4449,26 @@
     "memory": "Fast kein Arbeitsspeicher mehr frei",
     "memoryHint": "Agenten und Builds können abbrechen.",
     "see": "Anzeigen, was ihn belegt"
+  },
+  "diagnostics": {
+    "title": "Diagnose",
+    "hint": "Was die App über Probleme notiert hat. Es bleibt auf diesem Computer. Nachrichten, Code, E-Mail-Adressen und Passwörter werden nie notiert.",
+    "last": "Letzte Probleme",
+    "none": "Nichts in den letzten 7 Tagen",
+    "count": "In den letzten 7 Tagen: {{n}}",
+    "show": "Anzeigen",
+    "hide": "Ausblenden",
+    "copy": "Bericht kopieren",
+    "folder": "Protokollordner öffnen",
+    "crash": "Die App wurde unerwartet beendet",
+    "ended": "{{name}} endete mit Code {{code}}",
+    "endedPlain": "{{name}} wurde unerwartet beendet",
+    "notUpdated": "{{name}} konnte nicht aktualisiert werden",
+    "lost": "Die Verbindung zu {{name}} ist abgebrochen",
+    "lostOther": "Die Verbindung zu einem Computer ist abgebrochen",
+    "phone": "Die Verbindung zum Handy ist abgebrochen",
+    "askBody": "Möchtest du es melden? Mehr als das hier würde nicht gesendet. Es öffnet sich als öffentliches GitHub-Issue, und nichts wird veröffentlicht, bis du es dort abschickst.",
+    "never": "Nicht mehr fragen",
+    "open": "Bericht öffnen"
   }
 }

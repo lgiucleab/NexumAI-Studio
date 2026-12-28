@@ -210,10 +210,10 @@ pub async fn create(
                     .await
                     .is_err()
                 {
-                    eprintln!("team created, but its Planner could not be sent the chat brief");
+                    crate::app_log::note("team", "brief_not_sent", None);
                 }
             }
-            Err(e) => eprintln!("team created, but the chat brief could not be read: {e}"),
+            Err(e) => crate::app_log::note("team brief", e.code(), None),
         }
     }
     Ok(team)

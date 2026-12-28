@@ -10,11 +10,14 @@ import { z } from 'zod'
 import * as s from './bindings.zod'
 import { none, parsed, rawBytes } from './ipc'
 import type {
+  AgentUpdate,
   Automation,
   AutomationRun,
   AutomationSetup,
   BotCode,
   BotRow,
+  Diagnostics,
+  FoundUpdate,
   HostAccount,
   HostPort,
   MachinePlan,
@@ -173,6 +176,8 @@ import type {
 } from './bindings'
 
 export type {
+  AgentUpdate,
+  Diagnostics,
   Automation,
   AutomationRun,
   AutomationRunStatus,
@@ -602,8 +607,17 @@ export const clientsCheck = (client: ClientKind, update = false) =>
   call<ClientCheck>('clients_check', s.clientCheckSchema, { client, update })
 /** Every agent CLI Nexum knows, and what this device has of it. */
 export const agentsList = () => call<AgentInfo[]>('agents_list', z.array(s.agentInfoSchema))
-/** Updates the agents that aren't running; returns those whose version changed. */
-export const agentsUpdate = () => call<ClientKind[]>('agents_update', z.array(s.clientKindSchema))
+/** Updates the agents that aren't running and have a command for it; says how each went. */
+export const agentsUpdate = () => call<AgentUpdate[]>('agents_update', z.array(s.agentUpdateSchema))
+/** The app's version, the system, and the last days' problems from the app's own log. */
+export const diagnostics = () => call<Diagnostics>('diagnostics', s.diagnosticsSchema)
+/** The crash that ended the last run, given once: `<file>:<line> <message>`. */
+export const crashTake = () => call<string | null>('crash_take', z.string().nullable())
+/** Opens the folder of the app's logs. */
+export const logsOpen = () => call<void>('logs_open', none)
+/** Looks for a newer version of the app, with `test` among the test versions too. */
+export const updateCheck = (test: boolean) =>
+  call<FoundUpdate | null>('update_check', s.foundUpdateSchema.nullable(), { test })
 /** Installs the CLI in a terminal with the method Rust picks; returns the PTY id. */
 export const clientsInstall = (
   client: ClientKind,

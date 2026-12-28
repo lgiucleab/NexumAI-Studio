@@ -125,7 +125,8 @@
       "exists": "已有同名項目。"
     },
     "update": {
-      "failed": "無法檢查或安裝更新。"
+      "failed": "無法檢查或安裝更新。",
+      "package": "請用你的套件管理員更新。"
     },
     "attachment": {
       "type": "只能附加圖片、.md 和 PDF。",
@@ -433,9 +434,6 @@
       "canBeUsed": "可以使用",
       "title": "帳號"
     },
-    "updates": {
-      "body": "立即尋找新版本。"
-    },
     "about": {
       "body": "NexumAI Studio 依 PolyForm Noncommercial License 1.0.0 可免費用於非商業用途。如需商業使用，請聯絡我們。",
       "credits": "致謝",
@@ -445,7 +443,9 @@
       "magicUi": "Magic UI：MIT 授權，用於 BlurFade 動態效果。",
       "version": "NexumAI Studio {{version}}",
       "geist": "Geist：SIL Open Font License 1.1，Copyright 2024 The Geist Project Authors，用於介面字型。",
-      "omp": "Oh My Pi：MIT 授權，用於其自身的標誌。全文見 LICENSES/oh-my-pi.txt。"
+      "omp": "Oh My Pi：MIT 授權，用於其自身的標誌。全文見 LICENSES/oh-my-pi.txt。",
+      "links": "連結",
+      "privacy": "隱私"
     },
     "search": "搜尋設定",
     "languageSystem": "系統",
@@ -2308,7 +2308,23 @@
     "skipWait": "略過此次等待",
     "agents": {
       "title": "自動更新代理",
-      "hint": "新模型隨 Claude Code 或 Codex 的更新而來。更新會在它們未執行時進行。"
+      "hint": "新模型隨代理程式的更新而來。更新會在它未執行時進行。"
+    },
+    "list": {
+      "title": "更新",
+      "hint": "先更新代理程式和電腦，最後更新應用程式，因為它會重新啟動。按下按鈕時，代理程式會尋找自己的更新。",
+      "all": "全部更新",
+      "own": "以自己的方式更新",
+      "updating": "正在更新…",
+      "updated": "已更新",
+      "current": "已是最新",
+      "busy": "執行中。停止後再試。",
+      "failed": "無法更新"
+    },
+    "test": {
+      "title": "取得測試版",
+      "hint": "更早用到新功能，但錯誤也更多。",
+      "onHint": "你會收到測試版。關閉後會保留目前版本，直到更新的正式版推出。"
     }
   },
   "phone": {
@@ -4293,7 +4309,9 @@
       "destroyYes": "銷毀",
       "removeBody": "它只會從此清單中移除。主機會繼續執行，並可能產生費用；要結束它，請選擇「銷毀主機」。"
     },
-    "emptyHint": "在你自己的伺服器上執行代理。"
+    "emptyHint": "在你自己的伺服器上執行代理。",
+    "oldBusy": "執行中：{{n}}。等它們結束後再更新輔助程式。",
+    "oldTitle": "{{name}} 上的輔助程式版本較舊"
   },
   "usage": {
     "ask": {
@@ -4424,5 +4442,26 @@
     "memory": "記憶體幾乎用完",
     "memoryHint": "代理和建置可能會停止。",
     "see": "查看佔用情況"
+  },
+  "diagnostics": {
+    "title": "診斷",
+    "hint": "應用程式記錄的問題。只留在這台電腦上，絕不記錄訊息、程式碼、電子郵件和密碼。",
+    "last": "最近的問題",
+    "none": "過去 7 天沒有",
+    "count": "過去 7 天：{{n}}",
+    "show": "顯示",
+    "hide": "隱藏",
+    "copy": "複製報告",
+    "folder": "開啟記錄資料夾",
+    "crash": "應用程式意外關閉了",
+    "ended": "{{name}} 已結束，代碼 {{code}}",
+    "endedPlain": "{{name}} 意外停止",
+    "notUpdated": "無法更新 {{name}}",
+    "lost": "與 {{name}} 的連線已中斷",
+    "lostOther": "與一台電腦的連線已中斷",
+    "phone": "與手機的連線已中斷",
+    "askBody": "要回報嗎？會傳送的只有這些。它會以公開的 GitHub issue 開啟，在你提交之前不會公開任何內容。",
+    "never": "不再詢問",
+    "open": "開啟報告"
   }
 }

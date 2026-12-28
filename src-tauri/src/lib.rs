@@ -4,6 +4,7 @@
 
 pub mod accounts;
 pub mod adapters;
+pub mod app_log;
 pub mod app_menu;
 pub mod app_window;
 pub mod attachments;
@@ -16,6 +17,7 @@ pub mod browser;
 pub mod cleanup;
 pub mod cli;
 pub mod commands;
+pub mod diagnostics;
 pub mod drafts;
 pub mod drops;
 pub mod editors;
@@ -127,6 +129,7 @@ pub fn run() {
         .setup(|app| {
             use tauri::{Emitter, Manager};
             let data_dir = app.path().app_data_dir()?;
+            app_log::start(&data_dir);
             telemetry::start(&data_dir);
             commands::open_on_click(app.handle());
             // Drops from the last run: their terminals are gone with it.
@@ -320,6 +323,10 @@ pub fn run() {
             commands::accounts_models,
             commands::agents_list,
             commands::agents_update,
+            diagnostics::diagnostics,
+            diagnostics::crash_take,
+            diagnostics::logs_open,
+            diagnostics::update_check,
             commands::clients_check,
             commands::clients_install,
             commands::accounts_login,

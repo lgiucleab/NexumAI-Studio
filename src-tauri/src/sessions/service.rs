@@ -1827,7 +1827,7 @@ impl SessionService {
             && let Err(e) = self.take_talk(&session, home).await
         {
             // The chat must open again all the same.
-            eprintln!("[terminal talk] {}", e.code());
+            crate::app_log::note("terminal talk", e.code(), None);
         }
         self.unlock_cli(session_id, token)
     }
@@ -2369,13 +2369,15 @@ impl Pump {
                 }
                 return true;
             }
-            AgentEvent::Exited { .. } => {
+            AgentEvent::Exited { code } => {
                 store(&e, "system");
                 let mut process = self.live.process.lock().await;
                 // Checked under the lock: a newer process may have started meanwhile.
                 if self.current() {
                     let crashed = self.live.turns.swap(0, Ordering::SeqCst) > 0;
                     if crashed {
+                        let agent = crate::adapters::agents::spec(self.session.client).binary;
+                        crate::app_log::note(agent, "ended", code.map(i64::from));
                         telemetry::track(telemetry::Event::AgentError {
                             agent_kind: self.session.client,
                             error_class: telemetry::ErrorClass::Crash,

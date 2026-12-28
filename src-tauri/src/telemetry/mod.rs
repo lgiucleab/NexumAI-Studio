@@ -228,7 +228,7 @@ fn new_id() -> String {
 }
 
 /// The OS kernel release (`uname -r`, or the Windows build), as Orca's `os_release`.
-fn os_release() -> String {
+pub(crate) fn os_release() -> String {
     #[cfg(unix)]
     let out = std::process::Command::new("uname").arg("-r").output();
     #[cfg(windows)]

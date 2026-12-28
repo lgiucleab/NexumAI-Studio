@@ -11,6 +11,8 @@ async function fresh(page: Page) {
       installed: true,
       version: '1.0.0',
       needs: null,
+      binary: 'agent',
+      updates: false,
       severalAccounts: true,
       loginSlash: null,
       steers: true,

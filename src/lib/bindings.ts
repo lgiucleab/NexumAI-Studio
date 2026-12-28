@@ -202,11 +202,21 @@ export type AgentInfo = {
 	severalAccounts: boolean,
 	/**  What to type in the CLI to sign in, when opening it isn't enough. */
 	loginSlash: string | null,
+	/**  Its program, as the log names it. */
+	binary: string,
+	/**  Nexum can update it. */
+	updates: boolean,
 	/**  Takes a message into a running turn; the others stop the turn first. */
 	steers: boolean,
 	/**  A chat can go on in the CLI's own terminal. */
 	terminal: boolean,
 	docs: string,
+};
+
+/**  One agent's update. */
+export type AgentUpdate = {
+	client: ClientKind,
+	outcome: Outcome,
 };
 
 /**  An error as the frontend receives it. */
@@ -862,6 +872,14 @@ export type DevicePublic = {
 	sign: string,
 };
 
+/**  What a report holds besides the agents' versions. */
+export type Diagnostics = {
+	/**  The app's version, the system and its processor. */
+	system: string,
+	/**  The last days' problems, oldest first, as the log has them. */
+	problems: string[],
+};
+
 /**  Lines added and removed against HEAD, and untracked files. */
 export type DiffCounts = {
 	added: number,
@@ -958,6 +976,16 @@ export type FormatSettings = {
 	command: string,
 	/**  Which files, as names split by commas (`*.ts, *.tsx`); empty means every file. */
 	files: string,
+};
+
+/**  The newest version, as the updater's own `check` answers it. */
+export type FoundUpdate = {
+	/**  The updater's handle: its `download` and `install` take it. */
+	rid: number,
+	currentVersion: string,
+	version: string,
+	/**  The release's feed, as text. */
+	feed: string,
 };
 
 /**  A working folder's git state. */
@@ -1692,6 +1720,13 @@ export type OtherWorktree = {
 	branch: string | null,
 	source: WorktreeSource,
 };
+
+/**  How an agent's update went. */
+export type Outcome = "updated" | 
+/**  It had the newest version. */
+"current" | 
+/**  Left alone, because it is running. */
+"busy" | "failed";
 
 /**  A parked record, kept in `sync_state` as JSON. */
 export type Parked = {

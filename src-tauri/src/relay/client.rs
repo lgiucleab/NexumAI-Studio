@@ -178,8 +178,11 @@ async fn run(app: AppHandle, key: RelayKey, phones: Arc<Phones>) {
     let mut backoff = MIN_BACKOFF;
     loop {
         match connection(&app, &key, &phones, desk.clone(), &mut replay).await {
-            Some(true) => backoff = MIN_BACKOFF,
-            Some(false) => {}
+            Some(true) => {
+                crate::app_log::note("phone relay", "lost", None);
+                backoff = MIN_BACKOFF;
+            }
+            Some(false) => crate::app_log::note("phone relay", "unreachable", None),
             // Forgotten: nothing to reconnect to.
             None => return,
         }

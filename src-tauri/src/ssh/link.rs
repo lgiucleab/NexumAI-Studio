@@ -210,6 +210,9 @@ impl Links {
     /// `link` dropped. Nothing changes when `id` has another one by now, or none.
     pub fn lost(&self, id: Uuid, link: &Arc<Link>) {
         if self.get(id).is_some_and(|l| Arc::ptr_eq(&l, link)) {
+            // A random number of ours: the interface finds the computer's name by it.
+            let host = (id.as_u128() >> 112) as i64;
+            crate::app_log::note("ssh", "lost", Some(host));
             self.set(id, LinkState::Lost, None);
         }
     }

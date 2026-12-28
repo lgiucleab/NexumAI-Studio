@@ -125,7 +125,8 @@
       "exists": "已存在同名项目。"
     },
     "update": {
-      "failed": "无法检查或安装更新。"
+      "failed": "无法检查或安装更新。",
+      "package": "请用你的包管理器更新。"
     },
     "attachment": {
       "type": "只能附加图片、.md 和 PDF。",
@@ -433,9 +434,6 @@
       "canBeUsed": "可以使用",
       "title": "账户"
     },
-    "updates": {
-      "body": "立即查找新版本。"
-    },
     "about": {
       "body": "NexumAI Studio 依据 PolyForm Noncommercial License 1.0.0 可免费用于非商业用途。如需商业使用，请联系我们。",
       "credits": "致谢",
@@ -445,7 +443,9 @@
       "magicUi": "Magic UI：MIT 许可证，用于 BlurFade 动效。",
       "version": "NexumAI Studio {{version}}",
       "geist": "Geist：SIL Open Font License 1.1，Copyright 2024 The Geist Project Authors，用于界面字体。",
-      "omp": "Oh My Pi：MIT 许可证，用于其自身的标志。全文见 LICENSES/oh-my-pi.txt。"
+      "omp": "Oh My Pi：MIT 许可证，用于其自身的标志。全文见 LICENSES/oh-my-pi.txt。",
+      "links": "链接",
+      "privacy": "隐私"
     },
     "search": "搜索设置",
     "languageSystem": "系统",
@@ -2308,7 +2308,23 @@
     "skipWait": "跳过此次等待",
     "agents": {
       "title": "自动更新智能体",
-      "hint": "新模型随 Claude Code 或 Codex 的更新而来。更新会在它们未运行时进行。"
+      "hint": "新模型随智能体的更新而来。更新会在它未运行时进行。"
+    },
+    "list": {
+      "title": "更新",
+      "hint": "先更新智能体和电脑，最后更新应用，因为它会重启。按下按钮时，智能体会查找自己的更新。",
+      "all": "全部更新",
+      "own": "以自己的方式更新",
+      "updating": "正在更新…",
+      "updated": "已更新",
+      "current": "已是最新",
+      "busy": "正在运行。停止后再试。",
+      "failed": "无法更新"
+    },
+    "test": {
+      "title": "获取测试版",
+      "hint": "更早用到新功能，但错误也更多。",
+      "onHint": "你会收到测试版。关闭后会保留当前版本，直到更新的正式版发布。"
     }
   },
   "phone": {
@@ -4293,7 +4309,9 @@
       "destroyYes": "销毁",
       "removeBody": "它只会从此列表中移除。主机会继续运行，并可能产生费用；要结束它，请选择“销毁主机”。"
     },
-    "emptyHint": "在你自己的服务器上运行智能体。"
+    "emptyHint": "在你自己的服务器上运行智能体。",
+    "oldBusy": "正在运行：{{n}}。等它们结束后再更新助手程序。",
+    "oldTitle": "{{name}} 上的助手程序版本较旧"
   },
   "usage": {
     "ask": {
@@ -4424,5 +4442,26 @@
     "memory": "内存几乎用完",
     "memoryHint": "代理和构建可能会停止。",
     "see": "查看占用情况"
+  },
+  "diagnostics": {
+    "title": "诊断",
+    "hint": "应用记录的问题。只保存在这台电脑上，绝不记录消息、代码、邮箱和密码。",
+    "last": "最近的问题",
+    "none": "过去 7 天没有",
+    "count": "过去 7 天：{{n}}",
+    "show": "显示",
+    "hide": "隐藏",
+    "copy": "复制报告",
+    "folder": "打开日志文件夹",
+    "crash": "应用意外关闭了",
+    "ended": "{{name}} 已结束，代码 {{code}}",
+    "endedPlain": "{{name}} 意外停止",
+    "notUpdated": "无法更新 {{name}}",
+    "lost": "与 {{name}} 的连接已断开",
+    "lostOther": "与一台电脑的连接已断开",
+    "phone": "与手机的连接已断开",
+    "askBody": "要报告吗？会发送的只有这些。它会作为公开的 GitHub issue 打开，在你提交之前不会公开任何内容。",
+    "never": "不再询问",
+    "open": "打开报告"
   }
 }
