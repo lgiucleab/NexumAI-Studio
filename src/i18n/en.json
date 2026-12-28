@@ -300,6 +300,12 @@
     },
     "ports": {
       "changed": "That server is no longer the one in the list. Look at the list again."
+    },
+    "tray": {
+      "failed": "The icon beside the clock can't be shown: {{message}}"
+    },
+    "login": {
+      "failed": "Opening at sign-in couldn't be changed: {{message}}"
     }
   },
   "clients": {
@@ -4587,5 +4593,16 @@
     "askBody": "Do you want to report it? This is all that would be sent. It opens as a public GitHub issue, and nothing is published until you press Submit there.",
     "never": "Don't ask again",
     "open": "Open the report"
+  },
+  "tray": {
+    "keep": "Keep running when I close the window",
+    "keepHint": "The phone, automations and chats waiting for a limit go on. The icon beside the clock brings the window back.",
+    "phoneHeading": "When you close the window",
+    "phoneHint": "If this is off, the phone stops when the window closes.",
+    "login": "Open when I sign in to the computer",
+    "loginHint": "Starts with no window, only the icon.",
+    "waiting": "Waiting for you",
+    "open": "Open NexumAI Studio",
+    "quit": "Quit"
   }
 }

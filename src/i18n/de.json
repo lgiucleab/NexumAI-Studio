@@ -300,6 +300,12 @@
     },
     "ports": {
       "changed": "Dieser Server ist nicht mehr der aus der Liste. Sieh dir die Liste noch einmal an."
+    },
+    "tray": {
+      "failed": "Das Symbol neben der Uhr kann nicht gezeigt werden: {{message}}"
+    },
+    "login": {
+      "failed": "Das Öffnen beim Anmelden ließ sich nicht ändern: {{message}}"
     }
   },
   "clients": {
@@ -4584,5 +4590,16 @@
     "askBody": "Möchtest du es melden? Mehr als das hier würde nicht gesendet. Es öffnet sich als öffentliches GitHub-Issue, und nichts wird veröffentlicht, bis du es dort abschickst.",
     "never": "Nicht mehr fragen",
     "open": "Bericht öffnen"
+  },
+  "tray": {
+    "keep": "Weiterlaufen, wenn ich das Fenster schließe",
+    "keepHint": "Telefon, Automatisierungen und Chats, die auf ein Limit warten, laufen weiter. Das Symbol neben der Uhr holt das Fenster zurück.",
+    "phoneHeading": "Wenn du das Fenster schließt",
+    "phoneHint": "Ist das aus, stoppt das Telefon, wenn das Fenster geschlossen wird.",
+    "login": "Beim Anmelden am Computer öffnen",
+    "loginHint": "Startet ohne Fenster, nur mit dem Symbol.",
+    "waiting": "Warten auf dich",
+    "open": "NexumAI Studio öffnen",
+    "quit": "Beenden"
   }
 }

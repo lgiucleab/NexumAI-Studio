@@ -2,6 +2,7 @@
 import { useTranslation } from 'react-i18next'
 import { useSettings } from '../../stores/settings'
 import { PhonePanel } from '../phone/PhonePanel'
+import { KeepInTray } from '../tray/TraySwitches'
 import { RailPage, RailPageHeader } from './RailPage'
 
 /** The page; signing in goes to Settings → Sync. */
@@ -16,6 +17,10 @@ export function PhonePage() {
         <h3 className="text-[15px] font-medium">{t('phone.heading')}</h3>
         <p className="-mt-2 text-[13px] text-muted-foreground">{t('phone.lead')}</p>
         <PhonePanel onSignIn={() => useSettings.getState().show('sync')} />
+        <div>
+          <h4 className="pb-1 text-[13px] font-medium">{t('tray.phoneHeading')}</h4>
+          <KeepInTray hint={t('tray.phoneHint')} />
+        </div>
       </div>
     </RailPage>
   )

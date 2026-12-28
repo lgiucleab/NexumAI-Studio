@@ -48,6 +48,8 @@ pub async fn window_open(
         .unwrap_or_default();
     config.label = label.clone();
     config.title = title;
+    // The main one starts hidden (`tray.rs`).
+    config.visible = true;
     (config.width, config.height) = (900.0, 700.0);
     (config.min_width, config.min_height) = (Some(480.0), Some(360.0));
     starts.0.lock().unwrap().insert(label.clone(), start);
@@ -70,6 +72,7 @@ pub fn window_start(view: Webview, starts: State<'_, Starts>) -> Option<String> 
 pub fn window_show(app: AppHandle, label: String) -> Result<(), ApiError> {
     let fail = |e: tauri::Error| ApiError::new("window.open", e);
     if let Some(w) = app.get_window(&label).filter(|_| is_app(&label)) {
+        w.show().map_err(fail)?;
         w.unminimize().map_err(fail)?;
         w.set_focus().map_err(fail)?;
     }

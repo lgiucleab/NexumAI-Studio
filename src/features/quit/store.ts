@@ -5,11 +5,20 @@
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { exit } from '@tauri-apps/plugin-process'
 import { create } from 'zustand'
-import { backgroundStop, backgroundWork, quitCompletely, type Work } from '../../lib/api'
+import {
+  backgroundStop,
+  backgroundWork,
+  quitCompletely,
+  trayHide,
+  windowShow,
+  type Work
+} from '../../lib/api'
 import type { ApiError } from '../../lib/api'
 import { useKeepRunning } from '../../lib/terminal/keepRunning'
 import { toastError } from '../../lib/toast'
+import { MAIN } from '../../lib/windowLabel'
 import { saveUnsent } from '../chat/unsent'
+import { useTray } from '../tray/store'
 
 const TOLD = 'nexum.quitTold'
 
@@ -36,6 +45,8 @@ async function mustTell(): Promise<boolean> {
     return false
   }
   useQuit.setState({ asked: { what: 'first', count: work.background } })
+  // Asked from the icon's menu, the window with the question may be hidden.
+  void windowShow(MAIN).catch(() => {})
   return true
 }
 
@@ -71,11 +82,15 @@ export async function confirmed(what: 'all' | 'stop'): Promise<void> {
   await (what === 'all' ? quitCompletely() : backgroundStop()).catch((e: ApiError) => toastError(e))
 }
 
-/** Closing the main window quits too: keeps what is typed, and tells first, as `quit` does. Returns the stop. */
+/**
+ * Closing the main window hides it when the app keeps running beside the clock. Else it quits:
+ * keeps what is typed, and tells first, as `quit` does. Returns the stop.
+ */
 export function startQuit(): () => void {
   const unlisten = getCurrentWindow().onCloseRequested(async (e) => {
     await saveUnsent()
-    if (await mustTell()) {
+    const hidden = useTray.getState().keep && (await trayHide().catch(() => false))
+    if (hidden || (await mustTell())) {
       e.preventDefault()
     }
   })

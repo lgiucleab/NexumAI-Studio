@@ -60,3 +60,19 @@ test('a chat shows that the phone writes in it, and tells the phone about its ow
   await box.fill('')
   await expect.poll(async () => (await told()).map((c) => c.on)).toEqual([true, false])
 })
+
+test('"Keep running" puts the icon beside the clock, from the Phone page', async ({ page }) => {
+  await page.goto('/e2e/index.html')
+  await page.getByRole('button', { name: en.rail.more, exact: true }).click()
+  await page.getByRole('menuitem', { name: en.rail.pages.phone }).click()
+  const keep = page.getByRole('switch', { name: en.tray.keep })
+  await expect(keep).not.toBeChecked()
+  await keep.click()
+  await expect(keep).toBeChecked()
+  const menus = await page.evaluate(() =>
+    window.__ipc.filter((c) => c.cmd === 'tray_set').map((c) => c.args as { menu: unknown[] })
+  )
+  expect(menus).toHaveLength(1)
+  expect(JSON.stringify(menus[0].menu)).toContain(en.tray.quit)
+  await page.screenshot({ path: 'test-results/tray-phone.png', animations: 'disabled' })
+})

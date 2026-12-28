@@ -6,12 +6,19 @@ import type { Work } from '../../lib/api'
 
 const none = { agents: 0, terminals: 0 }
 let work: Work
+/** Whether the icon beside the clock is there. */
+let icon = true
 const done: string[] = []
 vi.mock('../../lib/api', async (orig) => ({
   ...(await orig<object>()),
   backgroundWork: async () => work,
   backgroundStop: async () => void done.push('stop'),
-  quitCompletely: async () => void done.push('all')
+  quitCompletely: async () => void done.push('all'),
+  trayHide: async () => {
+    done.push('hide')
+    return icon
+  },
+  windowShow: async () => {}
 }))
 vi.mock('@tauri-apps/plugin-process', () => ({ exit: async () => void done.push('exit') }))
 let closing: ((e: { preventDefault: () => void }) => Promise<void>) | null = null
@@ -27,6 +34,7 @@ vi.mock('@tauri-apps/api/window', () => ({
 const { default: en } = await import('../../i18n/en.json')
 await import('../../i18n')
 const { useKeepRunning } = await import('../../lib/terminal/keepRunning')
+const { useTray } = await import('../tray/store')
 const { askQuitAll, quit, startQuit, useQuit } = await import('./store')
 const { QuitDialog } = await import('./QuitDialog')
 const button = (name: string) => screen.getByRole('button', { name })
@@ -90,5 +98,22 @@ test('closing the window says it too, and closes when there is nothing to say', 
   work.background = none
   await closing?.({ preventDefault })
   expect(preventDefault).toHaveBeenCalledTimes(1)
+  stop()
+})
+
+test('with "keep running" on, closing only hides the window, unless there is no icon', async () => {
+  const stop = startQuit()
+  await Promise.resolve()
+  useTray.setState({ keep: true })
+  const preventDefault = vi.fn()
+  await closing?.({ preventDefault })
+  expect(preventDefault).toHaveBeenCalledTimes(1)
+  expect(useQuit.getState().asked).toBeNull()
+  icon = false
+  work.background = none
+  await closing?.({ preventDefault })
+  expect(preventDefault).toHaveBeenCalledTimes(1)
+  expect(done).toEqual(['hide', 'hide'])
+  useTray.setState({ keep: false })
   stop()
 })

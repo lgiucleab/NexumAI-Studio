@@ -300,6 +300,12 @@
     },
     "ports": {
       "changed": "该服务器已不是列表中的那个。请重新查看列表。"
+    },
+    "tray": {
+      "failed": "无法显示时钟旁的图标：{{message}}"
+    },
+    "login": {
+      "failed": "无法更改登录时打开的设置：{{message}}"
     }
   },
   "clients": {
@@ -4577,5 +4583,16 @@
     "askBody": "要报告吗？会发送的只有这些。它会作为公开的 GitHub issue 打开，在你提交之前不会公开任何内容。",
     "never": "不再询问",
     "open": "打开报告"
+  },
+  "tray": {
+    "keep": "关闭窗口后继续运行",
+    "keepHint": "手机、自动化和等待限额的对话会继续。时钟旁的图标可重新打开窗口。",
+    "phoneHeading": "关闭窗口时",
+    "phoneHint": "若关闭此项，窗口关闭后手机将停止工作。",
+    "login": "登录电脑时打开",
+    "loginHint": "启动时没有窗口，只有图标。",
+    "waiting": "等待你处理",
+    "open": "打开 NexumAI Studio",
+    "quit": "退出"
   }
 }

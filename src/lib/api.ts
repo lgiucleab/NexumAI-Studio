@@ -663,6 +663,15 @@ export const keysOpen = () => call<void>('keys_open', none)
 export const browserKeys = (keys: BrowserPageKey[]) => call<void>('browser_keys', none, { keys })
 /** Replaces the macOS menu bar with `menu` (already translated). */
 export const appMenuSet = (menu: MenuNode[]) => call<null>('app_menu_set', z.null(), { menu })
+/** Shows the icon beside the clock with `menu`, with a dot when a chat waits; null takes it away. */
+export const traySet = (menu: MenuNode[] | null, dot: boolean) =>
+  call<void>('tray_set', none, { menu, dot })
+/** Hides the main window; false when there is no icon to bring it back. */
+export const trayHide = () => call<boolean>('tray_hide', z.boolean())
+/** Whether the app opens when the user signs in to the computer. */
+export const loginStart = () => call<boolean>('login_start', z.boolean())
+/** Changes that. */
+export const loginStartSet = (on: boolean) => call<void>('login_start_set', none, { on })
 /** What the user's organization decided for this computer. */
 export const policyGet = () => call<Policy>('policy_get', s.policySchema)
 /** What the app, each chat and each terminal use of this computer. */

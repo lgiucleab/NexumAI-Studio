@@ -59,6 +59,8 @@ pub fn is_command(first: &str) -> bool {
 #[derive(Debug, PartialEq)]
 pub enum Command {
     Status,
+    /// The app was started again: the open one shows its window. Not in the help.
+    Show,
     Projects,
     Worktrees {
         project: Option<String>,
@@ -175,11 +177,12 @@ pub fn parse(args: &[String]) -> Result<(Command, bool), String> {
     let json = w.switch("json");
     let group = w.word("command")?;
     let action = match group.as_str() {
-        "status" => String::new(),
+        "status" | "show" => String::new(),
         _ => w.word("command")?,
     };
     let command = match (group.as_str(), action.as_str()) {
         ("status", _) => Command::Status,
+        ("show", _) => Command::Show,
         ("projects", "list") => Command::Projects,
         ("worktree", "list") => Command::Worktrees {
             project: w.value("project"),

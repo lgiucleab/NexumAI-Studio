@@ -300,6 +300,12 @@
     },
     "ports": {
       "changed": "該伺服器已不是清單中的那個。請重新查看清單。"
+    },
+    "tray": {
+      "failed": "無法顯示時鐘旁的圖示：{{message}}"
+    },
+    "login": {
+      "failed": "無法變更登入時開啟的設定：{{message}}"
     }
   },
   "clients": {
@@ -4577,5 +4583,16 @@
     "askBody": "要回報嗎？會傳送的只有這些。它會以公開的 GitHub issue 開啟，在你提交之前不會公開任何內容。",
     "never": "不再詢問",
     "open": "開啟報告"
+  },
+  "tray": {
+    "keep": "關閉視窗後繼續執行",
+    "keepHint": "手機、自動化和等待限額的對話會繼續。時鐘旁的圖示可重新開啟視窗。",
+    "phoneHeading": "關閉視窗時",
+    "phoneHint": "若關閉此項，視窗關閉後手機將停止運作。",
+    "login": "登入電腦時開啟",
+    "loginHint": "啟動時沒有視窗，只有圖示。",
+    "waiting": "等待你處理",
+    "open": "開啟 NexumAI Studio",
+    "quit": "結束"
   }
 }

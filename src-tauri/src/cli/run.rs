@@ -134,7 +134,7 @@ impl Desk<'_> {
                 let lines = all.iter().map(line);
                 Ok(Answer::list(lines, json!(all), "No automations"))
             }
-            Command::Tasks { .. } | Command::RunAutomation { .. } => {
+            Command::Show | Command::Tasks { .. } | Command::RunAutomation { .. } => {
                 Err("only the app can do that".into())
             }
         }

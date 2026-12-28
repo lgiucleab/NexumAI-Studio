@@ -41,6 +41,11 @@ pub fn start(app: &AppHandle) {
     });
 }
 
+/// The app ends: a start from now on (a restart after an update) must not find it.
+pub fn stop(data_dir: &Path) {
+    let _ = std::fs::remove_file(data_dir.join(ADDRESS));
+}
+
 /// Listens on a free port and writes down where, with a new key.
 pub(super) async fn listen(data_dir: &Path) -> std::io::Result<(TcpListener, String)> {
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await?;
@@ -141,6 +146,14 @@ async fn work(
         },
     };
     match command {
+        Command::Show => {
+            crate::windows::window_show(app.clone(), crate::windows::MAIN.into())
+                .map_err(|e| e.message)?;
+            Ok(Answer {
+                text: String::new(),
+                json: json!({}),
+            })
+        }
         Command::Tasks {
             source,
             mine,

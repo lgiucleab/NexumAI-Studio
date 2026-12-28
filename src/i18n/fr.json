@@ -300,6 +300,12 @@
     },
     "ports": {
       "changed": "Ce serveur n’est plus celui de la liste. Regardez à nouveau la liste."
+    },
+    "tray": {
+      "failed": "L'icône près de l'horloge ne peut pas s'afficher : {{message}}"
+    },
+    "login": {
+      "failed": "L'ouverture à la connexion n'a pas pu être modifiée : {{message}}"
     }
   },
   "clients": {
@@ -4585,5 +4591,16 @@
     "askBody": "Voulez-vous le signaler ? Voici tout ce qui serait envoyé. Cela s’ouvre comme un ticket GitHub public, et rien n’est publié avant que vous le validiez là-bas.",
     "never": "Ne plus demander",
     "open": "Ouvrir le rapport"
+  },
+  "tray": {
+    "keep": "Continuer quand je ferme la fenêtre",
+    "keepHint": "Le téléphone, les automatisations et les discussions en attente d'une limite continuent. L'icône près de l'horloge fait revenir la fenêtre.",
+    "phoneHeading": "Quand vous fermez la fenêtre",
+    "phoneHint": "Si c'est désactivé, le téléphone s'arrête à la fermeture de la fenêtre.",
+    "login": "Ouvrir à ma connexion à l'ordinateur",
+    "loginHint": "Démarre sans fenêtre, juste l'icône.",
+    "waiting": "En attente de vous",
+    "open": "Ouvrir NexumAI Studio",
+    "quit": "Quitter"
   }
 }

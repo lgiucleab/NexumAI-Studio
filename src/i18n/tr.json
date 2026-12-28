@@ -300,6 +300,12 @@
     },
     "ports": {
       "changed": "Bu sunucu artık listedeki sunucu değil. Listeye yeniden bak."
+    },
+    "tray": {
+      "failed": "Saatin yanındaki simge gösterilemiyor: {{message}}"
+    },
+    "login": {
+      "failed": "Oturum açınca açılma ayarı değiştirilemedi: {{message}}"
     }
   },
   "clients": {
@@ -4584,5 +4590,16 @@
     "askBody": "Bildirmek ister misin? Gönderilecek her şey bu. Herkese açık bir GitHub kaydı olarak açılır ve orada göndermeden hiçbir şey yayımlanmaz.",
     "never": "Bir daha sorma",
     "open": "Raporu aç"
+  },
+  "tray": {
+    "keep": "Pencereyi kapatınca çalışmaya devam et",
+    "keepHint": "Telefon, otomasyonlar ve limit bekleyen sohbetler devam eder. Saatin yanındaki simge pencereyi geri getirir.",
+    "phoneHeading": "Pencereyi kapattığında",
+    "phoneHint": "Bu kapalıysa pencere kapanınca telefon durur.",
+    "login": "Bilgisayarda oturum açınca aç",
+    "loginHint": "Pencere olmadan, yalnızca simgeyle başlar.",
+    "waiting": "Seni bekliyor",
+    "open": "NexumAI Studio'yu aç",
+    "quit": "Çık"
   }
 }

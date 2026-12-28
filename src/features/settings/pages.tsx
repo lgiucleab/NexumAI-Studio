@@ -18,11 +18,13 @@ import { PrivacySection } from './sections/Privacy'
 import { NameRow, PhotoRow } from './sections/Profile'
 import { SshOptions } from './sections/Ssh'
 import { SyncSection } from './sections/Sync'
+import { KeepInTray, OpenAtSignIn } from '../tray/TraySwitches'
 import { ShellHistory } from './sections/Terminal'
 import { UpdateAgents, UpdateMode, UpdateWait } from './sections/Updates'
 
 /** The user's name, the language, and what the app does by itself. */
 export function GeneralPage() {
+  const { t } = useTranslation()
   const loadProfile = useSettings((s) => s.loadProfile)
   useEffect(() => void loadProfile(), [loadProfile])
   return (
@@ -31,6 +33,8 @@ export function GeneralPage() {
         <NameRow field="name" />
         <LanguageRow />
         <KeepRunning />
+        <KeepInTray hint={t('tray.keepHint')} />
+        <OpenAtSignIn />
         <UpdateMode />
         <UpdateAgents />
       </div>

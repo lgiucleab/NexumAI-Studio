@@ -300,6 +300,12 @@
     },
     "ports": {
       "changed": "Ese servidor ya no es el de la lista. Mira la lista otra vez."
+    },
+    "tray": {
+      "failed": "No se puede mostrar el icono junto al reloj: {{message}}"
+    },
+    "login": {
+      "failed": "No se pudo cambiar la apertura al iniciar sesión: {{message}}"
     }
   },
   "clients": {
@@ -4584,5 +4590,16 @@
     "askBody": "¿Quieres avisarnos? Esto es todo lo que se enviaría. Se abre como una incidencia pública de GitHub, y no se publica nada hasta que la confirmes allí.",
     "never": "No volver a preguntar",
     "open": "Abrir el informe"
+  },
+  "tray": {
+    "keep": "Seguir funcionando al cerrar la ventana",
+    "keepHint": "El teléfono, las automatizaciones y los chats que esperan un límite siguen. El icono junto al reloj trae la ventana de vuelta.",
+    "phoneHeading": "Cuando cierras la ventana",
+    "phoneHint": "Si está desactivado, el teléfono se detiene al cerrar la ventana.",
+    "login": "Abrir al iniciar sesión en el ordenador",
+    "loginHint": "Empieza sin ventana, solo con el icono.",
+    "waiting": "Te esperan",
+    "open": "Abrir NexumAI Studio",
+    "quit": "Salir"
   }
 }
