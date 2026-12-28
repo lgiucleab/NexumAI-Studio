@@ -24,7 +24,12 @@ test('a switch hides the whole bar, and one per item hides that item', () => {
   expect(useBar.getState().items).not.toContain('claude')
   expect(screen.queryByRole('switch', { name: /Codex/ })).toBeNull()
   expect(screen.getByRole('switch', { name: en.statusBar.item.ports })).toBeChecked()
-  // The computer is kept awake from here; the bar only says so while it is on.
-  fireEvent.click(screen.getByRole('switch', { name: en.statusBar.awake.title }))
-  expect(useAwake.getState().mode).toBe('on')
+  // The computer is kept awake while an agent works, until this is switched off.
+  const awake = screen.getByRole('switch', { name: en.statusBar.awake.title })
+  expect(awake).toBeChecked()
+  expect(screen.getByText(en.statusBar.awake.agentDescription)).toBeInTheDocument()
+  fireEvent.click(awake)
+  expect(useAwake.getState().mode).toBe('off')
+  fireEvent.click(awake)
+  expect(useAwake.getState().mode).toBe('agent')
 })

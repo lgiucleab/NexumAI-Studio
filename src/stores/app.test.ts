@@ -73,6 +73,7 @@ const NAMES = [
   'followUpsList',
   'sessionsCutOff',
   'sessionsBack',
+  'draftsList',
   'sessionsCliBack',
   'followUpsPause',
   'followUpsSend',
@@ -111,7 +112,13 @@ vi.mock('../lib/api', () =>
         ;(calls[name] ??= []).push(args)
         return name in impl
           ? impl[name](...args)
-          : ['followUpsList', 'sessionsBack', 'sessionsCutOff', 'terminalsKept'].includes(name)
+          : [
+                'followUpsList',
+                'sessionsBack',
+                'sessionsCutOff',
+                'terminalsKept',
+                'draftsList'
+              ].includes(name)
             ? []
             : undefined
       }
@@ -2458,4 +2465,17 @@ test("a new chat whose first message can't be sent gives it back in that chat", 
   const s = useApp.getState()
   expect(s.prefill).toEqual({ s3: 'a long prompt' })
   expect(s.prefillFiles).toEqual({ s3: ['/big.png'] })
+})
+
+test('text that was not sent is back in its box after a restart', async () => {
+  useApp.setState(initialState)
+  impl.draftsList = () => [{ id: 's1', text: 'half a', files: ['/a.png'] }]
+  await useApp.getState().load()
+  expect(useApp.getState().prefill.s1).toBe('half a')
+  expect(useApp.getState().prefillFiles.s1).toEqual(['/a.png'])
+  // Later loads (after a sync) leave what is typed by then alone.
+  useApp.getState().clearPrefill('s1')
+  await useApp.getState().load()
+  expect(useApp.getState().prefill.s1).toBeUndefined()
+  delete impl.draftsList
 })

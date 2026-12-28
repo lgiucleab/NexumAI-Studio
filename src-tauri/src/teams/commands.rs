@@ -169,3 +169,11 @@ fn crew_heard(app: &AppHandle, id: Uuid, event: &AgentEvent) {
         });
     }
 }
+
+/// The chat `id` can hear again (its terminal closed): sends it what its workers told meanwhile.
+pub(crate) async fn hears_again(app: &AppHandle, id: Uuid) {
+    if let Ok(r) = &app.state::<AppState>().0 {
+        let sink = |sid: Uuid| remote_sink(app.clone(), sid);
+        let _ = crew::deliver(&r.sessions, &r.db, &sink, id).await;
+    }
+}

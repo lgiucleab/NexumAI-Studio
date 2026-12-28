@@ -18,6 +18,8 @@
     "storage": {
       "key_unavailable": "NexumAI Studio n'a pas pu lire la clé de sa base de données dans le stockage sécurisé du système. Déverrouillez-le (ou autorisez l'accès) et redémarrez NexumAI Studio.",
       "wrong_key": "La clé de la base de données de NexumAI Studio ne correspond pas à la base. Vos données n'ont pas été modifiées.",
+      "newer": "Une version plus récente de NexumAI Studio a déjà modifié ces données, cette version ne peut donc pas les ouvrir. Installez la dernière version. Vos données n'ont pas été modifiées.",
+      "full": "Il n'y a pas assez d'espace libre sur le disque. Libérez de l'espace et réessayez.",
       "sql": "NexumAI Studio n'a pas pu lire ou enregistrer ses données.",
       "io": "NexumAI Studio n'a pas pu ouvrir un fichier ou un dossier dont il a besoin."
     },

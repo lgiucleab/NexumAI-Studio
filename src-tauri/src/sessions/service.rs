@@ -1541,7 +1541,8 @@ impl SessionService {
                 .remove(request_id)
                 .ok_or_else(|| ServiceError::NotPending(request_id.to_string()))?
         };
-        if decision == PermissionDecision::AlwaysAllow {
+        // What can only be allowed once shows no such button.
+        if decision == PermissionDecision::AlwaysAllow && input["once"] != true {
             rules::add(
                 &self.db,
                 session.project_id,

@@ -18,6 +18,8 @@
     "storage": {
       "key_unavailable": "NexumAI Studio couldn't read its database key from the system's secure storage. Unlock it (or allow access) and restart NexumAI Studio.",
       "wrong_key": "NexumAI Studio's database key doesn't match its database. Your data was not changed.",
+      "newer": "A newer version of NexumAI Studio has already changed this data, so this version can't open it. Install the newest version. Your data was not changed.",
+      "full": "There isn't enough free space on the disk. Free some space and try again.",
       "sql": "NexumAI Studio couldn't read or save its data.",
       "io": "NexumAI Studio couldn't open a file or folder it needs."
     },

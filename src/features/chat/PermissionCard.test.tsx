@@ -6,6 +6,11 @@ import en from '../../i18n/en.json'
 import { PermissionCard } from './PermissionCard'
 import type { Item } from './transcript'
 
+const openLink = vi.hoisted(() => vi.fn(async (_url: string) => {}))
+const isTauri = vi.hoisted(() => vi.fn(() => true))
+vi.mock('../../lib/api', () => ({ openLink }))
+vi.mock('@tauri-apps/api/core', () => ({ isTauri }))
+
 /** A permission item in `state`. */
 const item = (
   state: Extract<Item, { kind: 'permission' }>['state']
@@ -77,4 +82,29 @@ test('expired permission shows no buttons', () => {
   render(<PermissionCard item={item('expired')} client="claude" onAnswer={() => {}} />)
   expect(screen.queryAllByRole('button')).toEqual([])
   expect(screen.getByText(en.chat.permission.expired)).toBeInTheDocument()
+})
+
+test("a connector's link opens when it is allowed, and can't be allowed for always", async () => {
+  const url = 'https://tracker.example/sign-in?for=codex'
+  const input = { url, description: 'tracker: Sign in', once: true }
+  const onAnswer = vi.fn()
+  const { container } = render(
+    <PermissionCard
+      item={{ ...item('open'), tool: 'OpenLink', input }}
+      client="codex"
+      onAnswer={onAnswer}
+    />
+  )
+  expect(container).toHaveTextContent('tracker.example/sign-in — tracker: Sign in')
+  expect(screen.queryByRole('button', { name: en.chat.permission.always })).toBeNull()
+  expect(openLink).not.toHaveBeenCalled()
+  await userEvent.click(screen.getByRole('button', { name: en.chat.permission.allow }))
+  expect(onAnswer).toHaveBeenCalledExactlyOnceWith('req-1', 'allow')
+  expect(openLink).toHaveBeenCalledExactlyOnceWith(url)
+  // The phone's page opens it on the phone.
+  isTauri.mockReturnValue(false)
+  const open = vi.spyOn(window, 'open').mockReturnValue(null)
+  await userEvent.click(screen.getByRole('button', { name: en.chat.permission.allow }))
+  expect(open).toHaveBeenCalledExactlyOnceWith(url, '_blank', 'noopener,noreferrer')
+  expect(openLink).toHaveBeenCalledTimes(1)
 })

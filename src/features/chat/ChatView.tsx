@@ -4,7 +4,7 @@
  * allows and Esc denies the newest open permission card.
  */
 import { Button } from '@/components/ui/button'
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import * as api from '../../lib/api'
 import { hostOf, ownPath } from '../../lib/place'
@@ -75,6 +75,7 @@ import { RepoChips } from '../worktree/RepoChips'
 import { AwayBar, MissedNote } from '../ssh/AwayBar'
 import { PhoneWriting } from '../phone/PhoneWriting'
 import { writingSender } from '../../lib/writing'
+import { keepUnsent } from './unsent'
 import { RunOn, runOn } from '../ssh/RunOn'
 import { BranchFrom } from '../worktree/BranchFrom'
 import { ParentChip } from '../sidebar/ParentChip'
@@ -189,6 +190,11 @@ export function ChatView({ content, compact }: Props) {
           ? writingSender((on) => void api.phoneTyping(writtenId, on).catch(() => {}))
           : undefined,
     [creationId, writtenId]
+  )
+  const onUnsent = useCallback(
+    (text: string, attachments: api.AttachmentSource[]) =>
+      keepUnsent(composerId, text, attachments),
+    [composerId]
   )
   useTour('workspace', !!session && !compact)
   // The folder the chat works in (its worktree, else the project's) and its branch, for the
@@ -637,6 +643,7 @@ export function ChatView({ content, compact }: Props) {
               : state.prefillFiles[composerId]
           }
           onTyped={onTyped}
+          onUnsent={creation ? undefined : onUnsent}
           onLeave={
             session || content.kind === 'draft'
               ? (text, files) => state.keepTyped(composerId, text, files)

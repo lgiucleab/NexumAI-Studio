@@ -8,6 +8,8 @@ export type Question = {
   question: string
   multi: boolean
   options: { label: string; description: string }[]
+  /** Only one of the options will do: no answer in the user's own words. */
+  fixed?: boolean
 }
 
 /** The questions of a request; null when it asks for something else, or can't be read. */
@@ -20,6 +22,7 @@ export function questionsOf(tool: string, input: unknown): Question[] | null {
   return list.map((q: Record<string, unknown> | null) => ({
     question: text(q?.question),
     multi: q?.multiSelect === true,
+    ...(q?.fixed === true ? { fixed: true } : {}),
     options: (Array.isArray(q?.options) ? q.options : []).map(
       (o: Record<string, unknown> | null) => ({
         label: text(o?.label),

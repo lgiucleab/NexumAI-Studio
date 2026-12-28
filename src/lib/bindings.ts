@@ -287,7 +287,7 @@ export type Automation = {
 	lastRun: AutomationRun | null,
 };
 
-/**  When the computer is kept awake. Off by default (as Orca). */
+/**  When the computer is kept awake. By default while an agent works, so none is cut off by sleep. */
 export type AwakeMode = "on" | "agent" | "off";
 
 /**  The mode, whether the screen stays on too, and whether a request is held now. */
@@ -872,6 +872,14 @@ export type DiffLine = {
 	old: number | null,
 	new: number | null,
 	text: string,
+};
+
+/**  What one message box holds. */
+export type Draft = {
+	/**  The chat, or the project whose new chat it is. */
+	id: string,
+	text: string,
+	files: string[],
 };
 
 /**  A code editor installed on this machine, as the UI lists it. */

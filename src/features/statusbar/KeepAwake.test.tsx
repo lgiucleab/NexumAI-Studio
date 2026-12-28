@@ -21,7 +21,14 @@ beforeEach(() => {
   useAwake.setState(loadAwake())
 })
 
+test('it works while an agent does unless the user chose otherwise', () => {
+  expect(loadAwake()).toEqual({ mode: 'agent', screen: false, active: false })
+  localStorage.setItem('nexum.keepAwake', JSON.stringify({ mode: 'off', screen: true }))
+  expect(loadAwake()).toEqual({ mode: 'off', screen: true, active: false })
+})
+
 test('nothing shows while it is off', () => {
+  useAwake.setState({ mode: 'off' })
   const { container } = render(<KeepAwake />)
   expect(container).toBeEmptyDOMElement()
 })
@@ -45,7 +52,10 @@ test('Agent mode reads Idle until a chat runs, and the screen choice can be turn
   useAwake.setState({ mode: 'agent', active: false })
   const user = userEvent.setup()
   render(<KeepAwake />)
-  await user.click(screen.getByRole('button', { name: /Keep computer awake: Idle/ }))
+  const button = screen.getByRole('button', { name: /Keep computer awake: Idle/ })
+  // It doesn't claim to keep the computer awake while it doesn't.
+  expect(button).not.toHaveTextContent(en.statusBar.awake.keeps)
+  await user.click(button)
   screen.getByRole('menuitemcheckbox', { name: /Keep the screen on/ }).focus()
   await user.keyboard('{Enter}')
   expect(set).toHaveBeenLastCalledWith('agent', true)

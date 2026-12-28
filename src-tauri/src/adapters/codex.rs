@@ -420,8 +420,21 @@ fn ask(
             (crate::events::QUESTION_TOOL, json!({ "questions": asked }))
         }
         "mcpServer/elicitation/request" => {
-            wire.write_later(json!({"id": id, "result": {"action": "decline"}}));
-            return vec![];
+            let Some((tool, input)) = elicitation(params) else {
+                // Not "decline": Codex would keep that as the user's own refusal.
+                wire.write_later(json!({"id": id, "result": {"action": "cancel"}}));
+                return vec![];
+            };
+            // It names no item.
+            let key = format!("elicitation-{id}");
+            state
+                .approvals
+                .insert(key.clone(), (id.clone(), params.clone(), method.into()));
+            return vec![AgentEvent::PermissionRequest {
+                id: key,
+                tool,
+                input,
+            }];
         }
         _ => {
             wire.write_later(json!({"id": id, "error":
@@ -447,6 +460,147 @@ fn ask(
 /// The questions of an `item/tool/requestUserInput`.
 fn questions(params: &Value) -> &[Value] {
     params["questions"].as_array().map_or(&[], Vec::as_slice)
+}
+
+/// The tool name of a request to open a connector's link.
+const LINK_TOOL: &str = "OpenLink";
+
+/// What to show for a connector's (an MCP server's) question: the tool and input of a permission
+/// card, or of a question for each field of its form. None: it can't be shown, or asks for a
+/// secret, which must never pass through the chat. The words are the server's, so its name is
+/// always there. `once`: "always allow" makes no sense for it.
+fn elicitation(params: &Value) -> Option<(String, Value)> {
+    let server = params["serverName"].as_str()?;
+    let message = params["message"].as_str()?;
+    if params["mode"] == "url" {
+        let url = params["url"]
+            .as_str()
+            .filter(|u| u.starts_with("https://"))?;
+        let why = format!("{server}: {message}");
+        return Some((
+            LINK_TOOL.into(),
+            json!({"url": url, "description": why, "once": true}),
+        ));
+    }
+    let schema = &params["requestedSchema"];
+    let fields = schema["properties"].as_object()?;
+    if fields.is_empty() {
+        let mut message = message.to_string();
+        // What the tool would be called with is part of what the user allows.
+        let given = &params["_meta"]["tool_params"];
+        if given.is_object() {
+            message.push_str(&format!("\n{given:#}"));
+        }
+        return Some((
+            format!("MCP: {server}"),
+            json!({"message": message, "once": true}),
+        ));
+    }
+    let mut asked = Vec::new();
+    for (name, field) in fields {
+        let choices = choices(field)?;
+        let said: Vec<&str> = [&field["title"], &field["description"]]
+            .into_iter()
+            .filter_map(Value::as_str)
+            .collect();
+        let words = format!("{name} {}", said.join(" ")).to_lowercase();
+        let secret = [
+            "password", "secret", "token", "api key", "api_key", "apikey",
+        ];
+        if choices.is_empty()
+            && (field["format"] == "password" || secret.iter().any(|s| words.contains(s)))
+        {
+            return None;
+        }
+        let said = if said.is_empty() {
+            name.clone()
+        } else {
+            said.join(": ")
+        };
+        let question = match asked.is_empty() {
+            true => format!("{server}: {message}\n{said}"),
+            false => said,
+        };
+        let options: Vec<Value> = choices
+            .iter()
+            .map(|(label, _)| json!({"label": label, "description": ""}))
+            .collect();
+        asked.push(
+            json!({"question": question, "header": name, "multiSelect": false,
+            "options": options, "fixed": !choices.is_empty()}),
+        );
+    }
+    Some((
+        crate::events::QUESTION_TOOL.into(),
+        json!({ "questions": asked }),
+    ))
+}
+
+/// The answers a form's `field` takes, as shown and as sent; empty: any text. None: a kind that
+/// can't be asked.
+/// shortcut: no numbers and no several-of-a-list; add them when a connector needs one.
+fn choices(field: &Value) -> Option<Vec<(String, Value)>> {
+    let text = |v: &Value| v.as_str().map(String::from);
+    if field["type"] == "boolean" {
+        return Some(
+            [true, false]
+                .map(|b| (b.to_string(), json!(b)))
+                .into_iter()
+                .collect(),
+        );
+    }
+    if field["type"] != "string" {
+        return None;
+    }
+    if let Some(all) = field["oneOf"].as_array() {
+        return all
+            .iter()
+            .map(|o| {
+                Some((
+                    text(&o["title"]).or_else(|| text(&o["const"]))?,
+                    o["const"].clone(),
+                ))
+            })
+            .collect();
+    }
+    let Some(all) = field["enum"].as_array() else {
+        return Some(vec![]);
+    };
+    all.iter()
+        .enumerate()
+        .map(|(i, v)| Some((text(&field["enumNames"][i]).or_else(|| text(v))?, v.clone())))
+        .collect()
+}
+
+/// Codex's reply once the user allowed a connector's question, or gave `answers` to its form.
+fn elicited(params: &Value, answers: &[Vec<String>]) -> Value {
+    let cancel = json!({"action": "cancel"});
+    let Some(fields) = params["requestedSchema"]["properties"].as_object() else {
+        return json!({"action": "accept", "content": null});
+    };
+    let mut content = serde_json::Map::new();
+    for (i, (name, field)) in fields.iter().enumerate() {
+        let value = match answers.get(i).and_then(|a| a.first()) {
+            Some(answer) => match choices(field) {
+                Some(all) if all.is_empty() => json!(answer),
+                Some(all) => match all.into_iter().find(|(label, _)| label == answer) {
+                    Some((_, value)) => value,
+                    None => return cancel,
+                },
+                None => return cancel,
+            },
+            None => field["default"].clone(),
+        };
+        if !value.is_null() {
+            content.insert(name.clone(), value);
+        }
+    }
+    let required = params["requestedSchema"]["required"].as_array();
+    let has = |name: &Value| name.as_str().is_some_and(|n| content.contains_key(n));
+    if !required.is_none_or(|all| all.iter().all(has)) {
+        return cancel;
+    }
+    json!({"action": "accept", "content": content})
 }
 
 /// What a subagent's own `thread` says, told as its work and not the chat's.
@@ -738,6 +892,11 @@ impl AgentSession for CodexSession {
         let result = if method == "item/tool/requestUserInput" {
             // Only "Skip" gets here: answers go through `answer_question`.
             json!({"answers": {}})
+        } else if method == "mcpServer/elicitation/request" {
+            match decision {
+                PermissionDecision::Deny => json!({"action": "decline"}),
+                _ => elicited(&params, &[]),
+            }
         } else if method == "item/permissions/requestApproval" {
             let granted = match decision {
                 PermissionDecision::Deny => json!({}),
@@ -764,8 +923,12 @@ impl AgentSession for CodexSession {
         answers: &[Vec<String>],
     ) -> Result<(), AdapterError> {
         let open = self.state.lock().unwrap().approvals.remove(id);
-        let (raw, params, _) =
+        let (raw, params, method) =
             open.ok_or_else(|| AdapterError::Protocol(format!("no open question {id}")))?;
+        if method == "mcpServer/elicitation/request" {
+            let result = elicited(&params, answers);
+            return self.wire.write(&json!({"id": raw, "result": result})).await;
+        }
         let given: serde_json::Map<String, Value> = questions(&params)
             .iter()
             .zip(answers)
@@ -809,6 +972,122 @@ impl AgentSession for CodexSession {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What a connector (an MCP server) asks through Codex, with `extra` beside its message.
+    fn asked(extra: Value) -> Value {
+        let mut p = json!({"threadId": "t1", "turnId": null, "serverName": "tracker",
+            "mode": "form", "_meta": null, "message": "Pick one"});
+        p.as_object_mut()
+            .unwrap()
+            .extend(extra.as_object().unwrap().clone());
+        p
+    }
+
+    fn form(fields: Value) -> Value {
+        asked(json!({"requestedSchema": {"type": "object", "properties": fields}}))
+    }
+
+    #[test]
+    fn a_connector_that_only_wants_a_yes_gets_the_permission_card() {
+        let p = form(json!({}));
+        let (tool, input) = elicitation(&p).unwrap();
+        // Never the name of a tool of ours, which a saved rule could allow.
+        assert_eq!(tool, "MCP: tracker");
+        assert_eq!(input, json!({"message": "Pick one", "once": true}));
+        assert_eq!(
+            elicited(&p, &[]),
+            json!({"action": "accept", "content": {}})
+        );
+        // What the tool gets is part of what is allowed.
+        let mut p = p;
+        p["_meta"] = json!({"tool_params": {"title": "Bug"}});
+        let (_, input) = elicitation(&p).unwrap();
+        assert!(
+            input["message"]
+                .as_str()
+                .unwrap()
+                .contains("\"title\": \"Bug\"")
+        );
+    }
+
+    #[test]
+    fn a_connectors_form_is_asked_as_questions_and_answered_with_its_own_values() {
+        let p = form(json!({
+            "a": {"type": "string", "title": "Name"},
+            "b": {"type": "string", "oneOf": [{"const": "p1", "title": "Urgent"}]},
+            "c": {"type": "boolean", "description": "Tell the team?"},
+            "d": {"type": "string", "enum": ["x", "y"], "default": "y"},
+        }));
+        let (tool, input) = elicitation(&p).unwrap();
+        assert_eq!(tool, crate::events::QUESTION_TOOL);
+        let q = &input["questions"];
+        assert_eq!(q[0]["question"], "tracker: Pick one\nName");
+        assert_eq!(
+            (&q[0]["options"], &q[0]["fixed"]),
+            (&json!([]), &json!(false))
+        );
+        assert_eq!(
+            (&q[1]["options"][0]["label"], &q[1]["fixed"]),
+            (&json!("Urgent"), &json!(true))
+        );
+        assert_eq!(q[2]["question"], "Tell the team?");
+        let given = |a: [&str; 4]| {
+            let a = a.map(|x| {
+                if x.is_empty() {
+                    vec![]
+                } else {
+                    vec![x.to_string()]
+                }
+            });
+            elicited(&p, &a)
+        };
+        assert_eq!(
+            given(["Login", "Urgent", "true", ""]),
+            json!({"action": "accept", "content": {"a": "Login", "b": "p1", "c": true, "d": "y"}})
+        );
+        assert_eq!(
+            given(["Login", "Later", "", ""]),
+            json!({"action": "cancel"})
+        );
+        // One it can't do without.
+        let mut p = p;
+        p["requestedSchema"]["required"] = json!(["a"]);
+        assert_eq!(elicited(&p, &vec![vec![]; 4]), json!({"action": "cancel"}));
+    }
+
+    #[test]
+    fn a_connectors_link_is_shown_before_it_opens() {
+        let link = |url: &str| asked(json!({"mode": "url", "url": url, "elicitationId": "e"}));
+        let p = link("https://tracker.example/sign-in");
+        let (tool, input) = elicitation(&p).unwrap();
+        assert_eq!(tool, LINK_TOOL);
+        assert_eq!(
+            input,
+            json!({"url": "https://tracker.example/sign-in", "description": "tracker: Pick one", "once": true})
+        );
+        assert_eq!(
+            elicited(&p, &[]),
+            json!({"action": "accept", "content": null})
+        );
+        assert_eq!(elicitation(&link("file:///etc/passwd")), None);
+    }
+
+    #[test]
+    fn what_a_connector_asks_that_cant_be_shown_is_not_shown() {
+        for field in [
+            json!({"type": "number"}),
+            json!({"type": "array", "items": {"enum": ["x"]}}),
+            json!({"type": "string", "format": "password"}),
+            json!({"type": "string", "title": "API token"}),
+        ] {
+            assert_eq!(elicitation(&form(json!({"f": field}))), None, "{field}");
+        }
+        assert_eq!(
+            elicitation(&form(json!({"password": {"type": "string"}}))),
+            None
+        );
+        assert_eq!(elicitation(&asked(json!({"mode": "openaiForm"}))), None);
+    }
 
     #[test]
     fn a_subagents_thread_is_told_as_its_own_work() {

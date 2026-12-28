@@ -205,6 +205,8 @@ pub const ERROR_CODES: &[&str] = &[
     "project.name",
     "storage.key_unavailable",
     "storage.wrong_key",
+    "storage.newer",
+    "storage.full",
     "storage.sql",
     "storage.io",
     "account.in_use",
@@ -340,9 +342,9 @@ impl AppState {
 
     fn try_open(data_dir: PathBuf) -> Result<Ready, ApiError> {
         std::fs::create_dir_all(&data_dir)?;
-        // Pasted files staged by a past run and never sent.
-        let _ = std::fs::remove_dir_all(data_dir.join("attachments").join("staging"));
         let db = Arc::new(open_or_create(&data_dir.join("nexum.db"), &OsKeyStore)?);
+        // Pasted files staged by a past run and never sent.
+        crate::drafts::clear_staging(&db, &data_dir.join("attachments").join("staging"))?;
         // Attachments and profile files are encrypted at rest (older plain ones get sealed here).
         crate::sealed::init(&db, &data_dir)?;
         // What waited when the app closed goes on when the user (or a resumed chat) says so.
@@ -648,6 +650,14 @@ pub async fn sessions_back(
                 }
             }
             ready.cut_off.lock().unwrap().extend(taken.cut_off);
+            // Only now: before, an agent or terminal that went on would get a second one beside it.
+            tauri::async_runtime::spawn(async move {
+                use tauri::Manager;
+                if let Ok(r) = &app.state::<AppState>().0 {
+                    let sink = |id| crate::relay::client::remote_sink(app.clone(), id);
+                    crate::teams::crew::deliver_waiting(&r.sessions, &r.db, &sink, host).await;
+                }
+            });
             Ok(Some(taken.back))
         }
         // The line to it dropped just now.
@@ -681,6 +691,7 @@ fn close_view(app: tauri::AppHandle, id: Uuid, token: u64) -> Box<dyn Fn() + Sen
             use tauri::Manager;
             if let Ok(ready) = &app.state::<AppState>().0 {
                 let _ = ready.sessions.close_cli(id, Some(token), &home_dir()).await;
+                crate::teams::commands::hears_again(&app, id).await;
             }
         });
     })
@@ -2191,12 +2202,18 @@ pub async fn sessions_cli_limit(
 
 /// Marks the CLI view closed (the frontend killed its terminal, or it ended).
 #[tauri::command]
-pub async fn sessions_close_cli(state: State<'_, AppState>, id: Uuid) -> Result<(), ApiError> {
-    Ok(state
-        .ready()?
-        .sessions
-        .close_cli(id, None, &home_dir())
-        .await?)
+pub async fn sessions_close_cli(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    id: Uuid,
+) -> Result<(), ApiError> {
+    let sessions = &state.ready()?.sessions;
+    sessions.close_cli(id, None, &home_dir()).await?;
+    // On its own: starting the agent again must not hold up the switch back to the chat.
+    tauri::async_runtime::spawn(async move {
+        crate::teams::commands::hears_again(&app, id).await;
+    });
+    Ok(())
 }
 
 /// The folder a git command works in: the session's (its worktree, else

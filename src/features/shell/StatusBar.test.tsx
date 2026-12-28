@@ -24,6 +24,7 @@ const { TooltipProvider } = await import('../../components/ui/tooltip')
 const { Shell } = await import('./Shell')
 const { StatusBar } = await import('./StatusBar')
 const { clock } = await import('../chat/format')
+const { loadAwake, useAwake } = await import('../statusbar/awake')
 const { loadBar, setBar, toggleItem, useBar } = await import('../statusbar/prefs')
 
 const session = { id: 's1', projectId: 'p1', accountId: 'a1', branch: null } as Session
@@ -47,6 +48,7 @@ const reading = (pct: number, resets: string | null = null) =>
 beforeEach(() => {
   localStorage.clear()
   useBar.setState(loadBar())
+  useAwake.setState(loadAwake())
   useApp.setState({ ...initialState, ready: 'ok' })
   useSync.setState(initialSync)
 })
@@ -99,6 +101,7 @@ test('the bar speaks in words: the fullest limit says until when, and what says 
     accounts: [account, { id: 'x1', name: 'Personal', client: 'codex' } as Account],
     usage: { a1: reading(60, at.toISOString()) }
   })
+  useAwake.setState({ mode: 'off' })
   const { container } = render(<StatusBar />)
   const time = clock(at.getTime(), 'en')
   expect(screen.getByRole('button', { name: en.statusBar.usage })).toHaveTextContent(

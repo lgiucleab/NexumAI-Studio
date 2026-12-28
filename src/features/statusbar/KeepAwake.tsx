@@ -1,7 +1,7 @@
 /**
  * The ☕ segment (Orca's `CaffeinateStatusSegment` and `KeepScreenOnMenuItem`):
- * there only while keep-awake is chosen, bright while the computer is really kept awake; its menu
- * picks On, Agent or Off and whether the screen stays on too. Settings turns it on.
+ * there unless keep-awake is off, bright while the computer is really kept awake; its menu
+ * picks On, Agent or Off and whether the screen stays on too. Settings turns it off and on.
  * Portions ported from Orca (https://github.com/stablyai/orca), MIT, Copyright (c) 2026 Lovecast Inc.
  */
 import { Coffee } from 'lucide-react'
@@ -51,7 +51,7 @@ export function KeepAwake() {
         )}
       >
         <Coffee aria-hidden className="size-3" />
-        {t('statusBar.awake.keeps')}
+        {active ? t('statusBar.awake.keeps') : title}
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="end" className="w-64" data-bar-exempt>
         <DropdownMenuLabel className="flex justify-between gap-2">

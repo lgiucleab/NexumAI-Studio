@@ -14,7 +14,7 @@ const KEY = 'nexum.keepAwake'
 /** The choice and whether the computer is being kept awake right now. */
 export type Awake = { mode: AwakeMode; screen: boolean; active: boolean }
 
-/** The saved choice (Off, screen off, by default), not yet active. */
+/** The saved choice (while an agent works, screen off, by default), not yet active. */
 export function loadAwake(): Awake {
   try {
     const saved = z
@@ -22,7 +22,7 @@ export function loadAwake(): Awake {
       .parse(JSON.parse(localStorage.getItem(KEY) ?? 'null'))
     return { ...saved, active: false }
   } catch {
-    return { mode: 'off', screen: false, active: false }
+    return { mode: 'agent', screen: false, active: false }
   }
 }
 

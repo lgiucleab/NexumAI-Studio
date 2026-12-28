@@ -63,6 +63,7 @@ import type {
   AccountUsage,
   AgentEdit,
   Blame,
+  Draft,
   FileDraft,
   KernelCommand,
   KernelFrame,
@@ -421,6 +422,8 @@ export const ERROR_CODES = [
   'project.name',
   'storage.key_unavailable',
   'storage.wrong_key',
+  'storage.newer',
+  'storage.full',
   'storage.sql',
   'storage.io',
   'account.in_use',
@@ -1086,6 +1089,11 @@ export const filesFormat = (target: GitTarget, path: string, text: string) =>
   call<string | null>('files_format', z.string().nullable(), { ...target, path, text })
 export const filesKeepDraft = (target: GitTarget, path: string, draft: FileDraft | null) =>
   call<void>('files_keep_draft', none, { ...target, path, draft })
+/** What every message box held and was not sent; its files may be sent again. */
+export const draftsList = () => call<Draft[]>('drafts_list', z.array(s.draftSchema))
+/** Keeps what the box of a chat, or of a project's new chat, holds; nothing forgets it. */
+export const draftsSave = (target: GitTarget, text: string, files: string[]) =>
+  call<void>('drafts_save', none, { ...target, text, files })
 /** A project image's bytes (for a Markdown preview); refused for any other file. */
 export const filesReadImage = (target: GitTarget, path: string) =>
   call<ArrayBuffer>('files_read_image', rawBytes, { ...target, path })

@@ -4,10 +4,12 @@
  * Always allow in this project and Deny. Once answered (here, from the
  * phone or automatically) it shrinks to one dim line saying what was decided.
  */
+import { isTauri } from '@tauri-apps/api/core'
 import { useTranslation } from 'react-i18next'
 import { CheckIcon, XIcon } from '../../components/icons'
 import { Button } from '../../components/ui/button'
-import type { ClientKind, PermissionDecision } from '../../lib/api'
+import { openLink, type ClientKind, type PermissionDecision } from '../../lib/api'
+import { toastError } from '../../lib/toast'
 import { DOT } from './format'
 import { describePermission } from './permissionText'
 import { QuestionCard } from './QuestionCard'
@@ -21,6 +23,9 @@ type Props = {
   /** `answers`: what a question got, one list per question. */
   onAnswer: (requestId: string, decision: PermissionDecision, answers?: string[][]) => void
 }
+
+/** The tool name of a request to open a connector's link (`LINK_TOOL` in codex.rs). */
+const LINK_TOOL = 'OpenLink'
 
 /** The sentence start and question keys for each kind of request. */
 const KEYS = {
@@ -49,6 +54,9 @@ export function PermissionCard({ item, client, onAnswer }: Props) {
   }
   const name = t(`clients.${client}`)
   const d = describePermission(name, item.tool, item.input)
+  // `once`: there is no "always" for it. A connector's link opens when it is allowed.
+  const { once, url } = (item.input ?? {}) as { once?: unknown; url?: string }
+  const link = item.tool === LINK_TOOL ? url : undefined
   if (item.state === 'open') {
     const [said, ask] = KEYS[d.kind]
     const vars = { client: name, tool: item.tool }
@@ -79,12 +87,25 @@ export function PermissionCard({ item, client, onAnswer }: Props) {
         </p>
         <div className="my-3.5 text-[14px] text-foreground">{t(ask, vars)}</div>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" onClick={() => onAnswer(item.id, 'allow')}>
+          <Button
+            size="sm"
+            onClick={() => {
+              onAnswer(item.id, 'allow')
+              if (link && isTauri()) {
+                void openLink(link).catch(toastError)
+              } else if (link) {
+                // On the phone's page.
+                window.open(link, '_blank', 'noopener,noreferrer')
+              }
+            }}
+          >
             {t('chat.permission.allow')}
           </Button>
-          <Button variant="outline" size="sm" onClick={() => onAnswer(item.id, 'always_allow')}>
-            {t('chat.permission.always')}
-          </Button>
+          {!once && (
+            <Button variant="outline" size="sm" onClick={() => onAnswer(item.id, 'always_allow')}>
+              {t('chat.permission.always')}
+            </Button>
+          )}
           <Button variant="ghost" size="sm" onClick={() => onAnswer(item.id, 'deny')}>
             {t('chat.permission.deny')}
           </Button>

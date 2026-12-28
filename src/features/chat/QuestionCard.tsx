@@ -220,13 +220,15 @@ function OpenCard({ questions, onAnswer }: Pick<Props, 'questions' | 'onAnswer'>
             </button>
           )
         })}
-        <input
-          value={own[at]}
-          onChange={(e) => setOwn(own.map((w, i) => (i === at ? e.target.value : w)))}
-          placeholder={t('chat.question.own')}
-          aria-label={t('chat.question.own')}
-          className="h-9 rounded-lg border border-input bg-transparent px-2.5 text-[14px] outline-none placeholder:text-faint focus-visible:ring-2 focus-visible:ring-ring"
-        />
+        {!q.fixed && (
+          <input
+            value={own[at]}
+            onChange={(e) => setOwn(own.map((w, i) => (i === at ? e.target.value : w)))}
+            placeholder={t('chat.question.own')}
+            aria-label={t('chat.question.own')}
+            className="h-9 rounded-lg border border-input bg-transparent px-2.5 text-[14px] outline-none placeholder:text-faint focus-visible:ring-2 focus-visible:ring-ring"
+          />
+        )}
       </div>
       <div className="mt-3 flex items-center gap-2">
         <Button size="sm" disabled={lastOne ? !ready : false} onClick={go}>
