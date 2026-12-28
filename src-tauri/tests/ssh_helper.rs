@@ -129,7 +129,15 @@ async fn a_program_goes_on_while_the_line_is_down() {
     let rest = until(&mut p, "last\n").await;
     assert_eq!(rest, "got while away\ngot back\nlast\n");
     assert_eq!(p.control.wait().await, Some(0));
-    assert_eq!(helper.list().await.unwrap(), vec![]);
+    // Its exit can come before the end of its outputs; it is forgotten after both.
+    let gone = async {
+        while !helper.list().await.unwrap().is_empty() {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    };
+    tokio::time::timeout(Duration::from_secs(10), gone)
+        .await
+        .expect("forgotten in time");
 
     // Killed while away: it ends once the line is back.
     let sleeper = helper.start(sh("sleep 60")).await.unwrap();
