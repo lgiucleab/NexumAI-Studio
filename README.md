@@ -19,6 +19,9 @@ Claude Code, Codex, Gemini CLI, OpenCode and 16 more. Free for non-commercial us
 
 </div>
 
+> [!IMPORTANT]
+> Development of this project is paused for personal reasons.
+
 ## What it is
 
 NexumAI Studio runs the official AI coding CLIs you already have and shows each one as a chat or a terminal. Every account gets its own config folder, so you can work with several at once, in different projects or in the same one.
