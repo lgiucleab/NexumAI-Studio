@@ -6,6 +6,7 @@ import { Copy, GitFork, Reply } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../components/ui/button'
 import { copyText } from '../../lib/toast'
+import { duration } from './format'
 import { Markdown } from './Markdown'
 import { useSmoothText } from './smoothText'
 
@@ -16,7 +17,13 @@ export function Answer({ text, live }: { text: string; live: boolean }) {
 }
 
 /** What can be done with an answer, under it while the pointer or the focus is on it. */
-export function AnswerActions(p: { text: string; onReply?: () => void; onFork?: () => void }) {
+export function AnswerActions(p: {
+  text: string
+  /** How long its turn took. */
+  ms: number | null
+  onReply?: () => void
+  onFork?: () => void
+}) {
   const { t } = useTranslation()
   return (
     <div className="mt-1 -ml-2 flex gap-1 text-muted-foreground opacity-0 transition-opacity group-focus-within/answer:opacity-100 group-hover/answer:opacity-100 [@media(hover:none)]:opacity-100">
@@ -35,6 +42,9 @@ export function AnswerActions(p: { text: string; onReply?: () => void; onFork?: 
           <GitFork aria-hidden />
           {t('chat.fork')}
         </Button>
+      )}
+      {p.ms !== null && (
+        <span className="ml-1 self-center text-[12px] tabular-nums">{duration(p.ms)}</span>
       )}
     </div>
   )

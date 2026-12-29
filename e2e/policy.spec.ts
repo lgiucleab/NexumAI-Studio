@@ -31,3 +31,26 @@ test('a policy that cannot be read says what it stops, where it is and why', asy
   await expect(page.getByText('/etc/nexum/policy.json: expected value at line 1')).toBeVisible()
   await page.screenshot({ path: 'test-results/policy-broken.png', animations: 'disabled' })
 })
+
+test('what the organization switched off says who did, and cannot be switched on', async ({
+  page
+}) => {
+  await page.addInitScript(() => {
+    window.__policy = {
+      denied: ['phone', 'sync', 'bots', 'cookieImport', 'autoAccountSwitch'],
+      modes: [{ client: 'claude', modes: ['plan', null] }],
+      organization: 'Acme'
+    }
+  })
+  await page.goto('/e2e/index.html')
+  await openSettings(page, 'sync')
+  await expect(page.getByText('Set by Acme')).toBeVisible()
+  await page.screenshot({ path: 'test-results/policy-sync.png', animations: 'disabled' })
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: en.rail.more }).click()
+  await page.getByRole('menuitem', { name: en.rail.pages.phone }).click()
+  await expect(page.getByText(en.policy.phone, { exact: true })).toBeVisible()
+  await expect(page.getByText('Set by Acme')).toBeVisible()
+  await expect(page.getByRole('button', { name: en.phone.add })).toHaveCount(0)
+  await page.screenshot({ path: 'test-results/policy-phone.png', animations: 'disabled' })
+})

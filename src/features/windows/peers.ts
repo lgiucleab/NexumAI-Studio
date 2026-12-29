@@ -169,7 +169,11 @@ export function startWindows(): () => void {
         void useFollowUps.getState().load()
       }
     }),
-    listenTo('windows://next', z.string(), (id) => void useFollowUps.getState().next(id)),
+    listenTo('windows://next', z.string(), async (id) => {
+      // It may ask for a message this window has not read yet.
+      await useFollowUps.getState().load()
+      void useFollowUps.getState().next(id)
+    }),
     listenTo('windows://note', from<Note>(), showNote),
     listenTo('windows://menu', z.string(), runMenuAction),
     listenTo('windows://settings', from<{ section: SectionId; projectId: string | null }>(), (m) =>

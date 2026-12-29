@@ -663,6 +663,15 @@ export const keysOpen = () => call<void>('keys_open', none)
 export const browserKeys = (keys: BrowserPageKey[]) => call<void>('browser_keys', none, { keys })
 /** Replaces the macOS menu bar with `menu` (already translated). */
 export const appMenuSet = (menu: MenuNode[]) => call<null>('app_menu_set', z.null(), { menu })
+/** Shows the icon beside the clock with `menu`, with a dot when a chat waits; null takes it away. */
+export const traySet = (menu: MenuNode[] | null, dot: boolean) =>
+  call<void>('tray_set', none, { menu, dot })
+/** Hides the main window; false when there is no icon to bring it back. */
+export const trayHide = () => call<boolean>('tray_hide', z.boolean())
+/** Whether the app opens when the user signs in to the computer. */
+export const loginStart = () => call<boolean>('login_start', z.boolean())
+/** Changes that. */
+export const loginStartSet = (on: boolean) => call<void>('login_start_set', none, { on })
 /** What the user's organization decided for this computer. */
 export const policyGet = () => call<Policy>('policy_get', s.policySchema)
 /** What the app, each chat and each terminal use of this computer. */
@@ -783,10 +792,14 @@ export const sessionsMessages = (id: string) =>
 /** Sends a message; the session's live events arrive on `onEvent`. */
 /** Phone control's state. */
 export const phoneStatus = () => call<PhoneStatus>('phone_status', s.phoneStatusSchema)
-/** Turns phone control on with a fresh pairing key (needs the Nexum account). */
-export const phoneEnable = () => call<PhoneStatus>('phone_enable', s.phoneStatusSchema)
-/** Turns phone control off; paired phones must pair again. */
-export const phoneDisable = () => call<PhoneStatus>('phone_disable', s.phoneStatusSchema)
+/** Shows a code that pairs the next phone (needs the Nexum account). */
+export const phoneAdd = () => call<PhoneStatus>('phone_add', s.phoneStatusSchema)
+/** Lets the phone that waits on `id` read and answer the chats. */
+export const phoneAllow = (id: number) =>
+  call<PhoneStatus>('phone_allow', s.phoneStatusSchema, { id })
+/** Removes phone `id`, or voids the code on screen; that phone must pair again. */
+export const phoneRemove = (id: number) =>
+  call<PhoneStatus>('phone_remove', s.phoneStatusSchema, { id })
 /** Tells the phones that have this chat open whether it is being written in here. */
 export const phoneTyping = (id: string, on: boolean) => call<void>('phone_typing', none, { id, on })
 

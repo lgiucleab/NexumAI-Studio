@@ -4,7 +4,7 @@
  */
 import type { AgentEvent } from '../../lib/api'
 import type { BackgroundEnd, BackgroundKind } from '../../lib/bindings'
-import { buildTranscript, type Item, type TimedEvent } from './transcript'
+import { buildTranscript, planOf, type Item, type TimedEvent } from './transcript'
 
 /** One step of the agent's checklist. */
 export type Step = { text: string; state: 'pending' | 'running' | 'done' }
@@ -35,7 +35,13 @@ export type Task = {
 }
 
 /** Everything beside one conversation. */
-export type Activity = { steps: Step[]; agents: Subagent[]; tasks: Task[] }
+export type Activity = {
+  steps: Step[]
+  /** The checklist each plan was worked through with, by the plan's request. */
+  plans: Record<string, Step[]>
+  agents: Subagent[]
+  tasks: Task[]
+}
 
 /** An object's fields, or none for anything else. */
 function fields(value: unknown): Record<string, unknown> {
@@ -71,6 +77,9 @@ export function activity(events: TimedEvent[]): Activity {
   let steps = new Map<string, Step>()
   // `TaskCreate` calls whose number is not known yet.
   const creating = new Map<string, string>()
+  const plans: Record<string, Step[]> = {}
+  // The plan being worked on.
+  let plan: string | null = null
   const calls = new Map<string, Record<string, unknown>>()
   const agents: Subagent[] = []
   // A subagent by the call or thread that started it, and by its task (which survives a resume).
@@ -130,10 +139,25 @@ export function activity(events: TimedEvent[]): Activity {
   }
   const tracked = (agent: Subagent) => [...byTask.values()].includes(agent)
 
+  /** Keeps the checklist as it stands with its plan, which outlives it. */
+  const keep = () => {
+    if (plan && steps.size) {
+      plans[plan] = [...steps.values()]
+    }
+  }
+
   for (const { event: e, at } of events) {
     switch (e.type) {
+      case 'permission_request':
+        if (planOf(e.tool, e.input) !== null) {
+          plan = e.id
+        }
+        break
       case 'tool_call':
         onCall(e.id, e.name, e.input)
+        if (['TodoWrite', 'update_plan', 'TaskUpdate'].includes(e.name)) {
+          keep()
+        }
         break
       case 'tool_result': {
         const subject = creating.get(e.id)
@@ -142,6 +166,7 @@ export function activity(events: TimedEvent[]): Activity {
           const number = /#(\w+)/.exec(JSON.stringify(e.output))?.[1]
           if (number && !e.is_error) {
             steps.set(number, { text: subject, state: 'pending' })
+            keep()
           }
         }
         const agent = byId.get(e.id)
@@ -194,6 +219,7 @@ export function activity(events: TimedEvent[]): Activity {
       case 'user_message':
         if ([...steps.values()].every((s) => s.state === 'done')) {
           steps.clear()
+          plan = null
         }
         break
       case 'exited':
@@ -206,7 +232,7 @@ export function activity(events: TimedEvent[]): Activity {
         break
     }
   }
-  return { steps: [...steps.values()], agents, tasks: [...tasks.values()] }
+  return { steps: [...steps.values()], plans, agents, tasks: [...tasks.values()] }
 }
 
 /**

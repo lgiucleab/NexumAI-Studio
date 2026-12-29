@@ -25,6 +25,18 @@ export const SETTING_ENTRIES: Partial<Record<SearchableSection, SettingEntry[]>>
       description: 'settings.terminal.keepDescription',
       keywords: ['background', 'quit', 'daemon', 'agents', 'close']
     },
+    {
+      id: 'keepInTray',
+      title: 'tray.keep',
+      description: 'tray.keepHint',
+      keywords: ['tray', 'menu bar', 'close', 'background', 'phone']
+    },
+    {
+      id: 'openAtSignIn',
+      title: 'tray.login',
+      description: 'tray.loginHint',
+      keywords: ['login', 'startup', 'autostart', 'boot']
+    },
     { id: 'updateMode', title: 'updates.mode.title', keywords: ['auto update', 'off'] },
     {
       id: 'updateAgents',

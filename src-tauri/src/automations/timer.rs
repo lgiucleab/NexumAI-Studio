@@ -11,7 +11,7 @@ use std::process::Command;
 const NAME: &str = "io.github.lgiucleab.nexum.automations";
 
 /// The program the timer starts: an AppImage's own file, not the folder it is mounted in.
-fn program() -> std::io::Result<PathBuf> {
+pub(crate) fn program() -> std::io::Result<PathBuf> {
     match std::env::var_os("APPIMAGE") {
         Some(image) => Ok(image.into()),
         None => std::env::current_exe(),
@@ -19,7 +19,7 @@ fn program() -> std::io::Result<PathBuf> {
 }
 
 /// Text inside a property list.
-fn xml(text: &str) -> String {
+pub(crate) fn xml(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")
@@ -115,7 +115,7 @@ fn holds(file: &Path, text: &str) -> bool {
 }
 
 /// Writes `text` to `file`, whose folder may be missing.
-fn write(file: &Path, text: &str) -> std::io::Result<()> {
+pub(crate) fn write(file: &Path, text: &str) -> std::io::Result<()> {
     if let Some(folder) = file.parent() {
         std::fs::create_dir_all(folder)?;
     }

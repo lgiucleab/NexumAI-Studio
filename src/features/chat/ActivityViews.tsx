@@ -2,7 +2,15 @@
  * The work beside a chat (Phase 4 §6.2.10): the checklist and the strip of what runs in the
  * background, both above the composer, and the subagents' rows, which open their transcripts.
  */
-import { Activity as Pulse, Check, ChevronDown, ChevronLeft, Circle, X } from 'lucide-react'
+import {
+  Activity as Pulse,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  Circle,
+  ListTodo,
+  X
+} from 'lucide-react'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { create } from 'zustand'
@@ -26,9 +34,14 @@ export const useAgentView = create<{
     })
 }))
 
-/** The subagents of the chat being drawn, for the rows inside its transcript. */
-export const ChatAgents = createContext<{ agents: Subagent[]; onOpen: (id: string) => void }>({
+/** The subagents of the chat being drawn, and the checklist of each plan, by its request. */
+export const ChatAgents = createContext<{
+  agents: Subagent[]
+  plans: Record<string, Step[]>
+  onOpen: (id: string) => void
+}>({
   agents: [],
+  plans: {},
   onOpen: () => {}
 })
 
@@ -36,7 +49,7 @@ const BOX =
   'mx-auto mb-2 w-[calc(100%-36px)] max-w-(--chat-content-max-width) rounded-[12px] border border-input bg-background-secondary px-3 py-1.5 text-[13px]'
 
 /** The time now, renewed every second while `ticking`. */
-function useSeconds(ticking: boolean): number {
+export function useSeconds(ticking: boolean): number {
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
     if (!ticking) {
@@ -66,7 +79,7 @@ function Mark({ state }: { state: Step['state'] | Subagent['state'] }) {
 }
 
 /** What a subagent is called: "Explore: find every login call". */
-function useAgentName(agent: Subagent): string {
+export function useAgentName(agent: Subagent): string {
   const { t } = useTranslation()
   const title = agent.title || agent.prompt.split('\n')[0] || t('chat.activity.agent')
   return agent.type ? `${agent.type}: ${title}` : title
@@ -145,11 +158,35 @@ export function AgentBar({ agent, onBack }: { agent: Subagent; onBack: () => voi
   )
 }
 
-/** The agent's checklist, open until folded. */
+/** Steps of a checklist, each with its state. */
+export function StepMarks({ steps }: { steps: Step[] }) {
+  const { t } = useTranslation()
+  return (
+    <ul>
+      {steps.map((s, i) => (
+        // A step has no id of its own, and its place is what it is.
+        // oxlint-disable-next-line react/no-array-index-key
+        <li key={i} className="flex items-center gap-2 py-[3px]">
+          <Mark state={s.state} />
+          <span
+            className={cn('min-w-0 truncate', s.state === 'done' && 'text-muted-foreground')}
+            title={s.text}
+          >
+            {s.text}
+          </span>
+          <span className="sr-only">{t(`chat.activity.${s.state}`)}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** The agent's checklist, open until folded: what is left, then what is done. */
 export function ProgressPanel({ steps }: { steps: Step[] }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(true)
-  const done = steps.filter((s) => s.state === 'done').length
+  const done = steps.filter((s) => s.state === 'done')
+  const left = steps.filter((s) => s.state !== 'done')
   return (
     <section aria-label={t('chat.activity.progress')} className={BOX}>
       <button
@@ -158,9 +195,10 @@ export function ProgressPanel({ steps }: { steps: Step[] }) {
         onClick={() => setOpen(!open)}
         className="flex min-h-6 w-full items-center gap-2 text-left"
       >
-        <b className="font-semibold">{t('chat.activity.progress')}</b>
+        <ListTodo aria-hidden className="size-3.5 text-muted-foreground" />
+        <b className="font-semibold">{t('chat.activity.toDo', { n: left.length })}</b>
         <span className="text-muted-foreground">
-          {t('chat.activity.of', { done, total: steps.length })}
+          {t('chat.activity.completed', { n: done.length })}
         </span>
         <ChevronDown
           aria-hidden
@@ -168,24 +206,9 @@ export function ProgressPanel({ steps }: { steps: Step[] }) {
         />
       </button>
       {open && (
-        <ul className="max-h-[180px] overflow-y-auto pb-0.5">
-          {steps.map((s, i) => (
-            // A step has no id of its own, and its place is what it is.
-            // oxlint-disable-next-line react/no-array-index-key
-            <li key={i} className="flex items-center gap-2 py-[3px]">
-              <Mark state={s.state} />
-              <span
-                className={cn(
-                  'min-w-0 truncate',
-                  s.state === 'done' && 'text-muted-foreground line-through'
-                )}
-              >
-                {s.text}
-              </span>
-              <span className="sr-only">{t(`chat.activity.${s.state}`)}</span>
-            </li>
-          ))}
-        </ul>
+        <div className="max-h-[180px] overflow-y-auto pb-0.5">
+          <StepMarks steps={[...left, ...done]} />
+        </div>
       )}
     </section>
   )

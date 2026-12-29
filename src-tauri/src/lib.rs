@@ -34,6 +34,7 @@ pub mod issues;
 pub mod keep_awake;
 mod keys;
 pub mod layouts;
+pub mod login;
 pub mod market;
 pub mod market_commands;
 pub mod mcp_frame;
@@ -64,6 +65,7 @@ pub mod teams;
 pub mod telemetry;
 pub mod terminal_themes;
 pub mod theme_plugins;
+pub mod tray;
 pub mod usage;
 pub mod windows;
 
@@ -83,6 +85,11 @@ pub fn run() {
     adapters::discovery::adopt_login_shell_path();
     cli::offer();
     install_tls_provider();
+    let quiet = std::env::args().any(|a| a == login::QUIET);
+    // Not while developing, beside the installed app.
+    if !cfg!(debug_assertions) && cli::client::open_already(quiet) {
+        return;
+    }
     tauri::Builder::default()
         // Only Rust calls it (`projects_pick_folder`); no JS permission is granted.
         .plugin(tauri_plugin_dialog::init())
@@ -126,7 +133,7 @@ pub fn run() {
         .manage(browser::Jars::default())
         .manage(browser::import::PickedFile::default())
         .manage(browser::logins::Logins::default())
-        .setup(|app| {
+        .setup(move |app| {
             use tauri::{Emitter, Manager};
             let data_dir = app.path().app_data_dir()?;
             app_log::start(&data_dir);
@@ -168,6 +175,10 @@ pub fn run() {
             keep_awake::start(app.handle());
             cleanup::commands::start(app.handle());
             cli::server::start(app.handle());
+            if !quiet {
+                windows::window_show(app.handle().clone(), windows::MAIN.into())
+                    .map_err(|e| e.message)?;
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -230,6 +241,10 @@ pub fn run() {
             room::resources_room,
             policy::policy_get,
             app_menu::app_menu_set,
+            tray::tray_set,
+            tray::tray_hide,
+            login::login_start,
+            login::login_start_set,
             keys::keys_read,
             keys::keys_write,
             keys::keys_open,
@@ -385,8 +400,9 @@ pub fn run() {
             teams::commands::team_set_auto,
             teams::commands::team_send_handover,
             teams::commands::team_dismiss_handover,
-            relay::commands::phone_enable,
-            relay::commands::phone_disable,
+            relay::commands::phone_add,
+            relay::commands::phone_allow,
+            relay::commands::phone_remove,
             commands::attachments_read,
             commands::attachments_pick,
             commands::attachments_stage,
@@ -574,10 +590,22 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|app, event| {
+            // A click on the Dock's icon while the window is hidden.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen {
+                has_visible_windows: false,
+                ..
+            } = event
+            {
+                let _ = windows::window_show(app.clone(), windows::MAIN.into());
+            }
             // Stop every CLI and shell before the process exits, so none is orphaned; those of
             // the background program go on, unless the user turned that off.
             if let tauri::RunEvent::Exit = event {
                 use tauri::Manager;
+                if let Ok(ready) = &app.state::<commands::AppState>().0 {
+                    cli::server::stop(&ready.data_dir);
+                }
                 let pty = app.state::<adapters::pty::PtyService>();
                 if !app.state::<background::Background>().on() {
                     // Those on hosts: here the background program ends its own.

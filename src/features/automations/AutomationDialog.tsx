@@ -20,6 +20,7 @@ import { Textarea } from '../../components/ui/textarea'
 import * as api from '../../lib/api'
 import { noRepo, useApp } from '../../stores/app'
 import { useAutomations } from '../../stores/automations'
+import { limitMode, modeAllowed } from '../../lib/policy'
 import { modeKey, modes } from '../chat/modes'
 import { MoreOptions } from '../settings/rows'
 import { Choice } from './Choice'
@@ -96,11 +97,12 @@ export function AutomationDialog({
   }
   const incomplete = busy || !setup.prompt.trim() || !setup.projectId || !account || !next
 
+  const mode = account ? limitMode(account.client, setup.permissionMode) : setup.permissionMode
   // A mode saved by another version stays pickable.
-  const offered = account ? modes(account.client) : [null]
-  const shown = offered.includes(setup.permissionMode)
-    ? offered
-    : [...offered, setup.permissionMode]
+  const offered = account
+    ? modes(account.client).filter((m) => modeAllowed(account.client, m))
+    : [null]
+  const shown = offered.includes(mode) ? offered : [...offered, mode]
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] w-[560px] overflow-y-auto">
@@ -212,7 +214,7 @@ export function AutomationDialog({
               <div className="flex gap-2.5">
                 <Choice
                   label={t('chat.options.mode')}
-                  value={setup.permissionMode ?? DEFAULT_MODE}
+                  value={mode ?? DEFAULT_MODE}
                   options={shown.map((m) => ({
                     value: m ?? DEFAULT_MODE,
                     label: account ? t(modeKey(m, account.client), { defaultValue: m ?? '' }) : ''

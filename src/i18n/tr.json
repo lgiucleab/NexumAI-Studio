@@ -138,7 +138,19 @@
     },
     "phone": {
       "sign_in": "Önce NexumAI hesabınıza giriş yapın.",
-      "unreachable": "NexumAI Studio sunucusuna ulaşamadı. Bağlantınızı kontrol edip tekrar deneyin."
+      "unreachable": "NexumAI Studio sunucusuna ulaşamadı. Bağlantınızı kontrol edip tekrar deneyin.",
+      "too_many": "En fazla beş telefon olabilir. Önce birini kaldırın.",
+      "alerts": "Bildirimler bu tarayıcıda çalışmıyor.",
+      "gone": "Bu artık bilgisayarda yok.",
+      "model": "Bu hesapta bu model yok.",
+      "empty": "Önce bir mesaj yaz.",
+      "old": "Bilgisayarda NexumAI Studio'nun başka bir sürümü var. Güncelle ve bu sayfayı yeniden yükle.",
+      "photo": "Bir fotoğraf eksik ulaştı. Tekrar gönder.",
+      "mode": "Bu kip yalnızca bilgisayarda seçilebilir.",
+      "file": "Bu dosyada artık değişiklik yok.",
+      "changed": "Sen baktıktan sonra dosyalar değişti. Tekrar bak, sonra commit yap.",
+      "merging": "Çakışmalar var. Önce bilgisayarda birleştirmeyi bitir.",
+      "unsure": "Bilgisayar yarıda durdu; bu yapılmış da olabilir, yapılmamış da. Tekrarlamadan önce kontrol et."
     },
     "teams": {
       "invalid": "Bir ekip için ad, rol başına bir hesap ve 1 ile 10 arasında tur gerekir."
@@ -288,6 +300,15 @@
     },
     "ports": {
       "changed": "Bu sunucu artık listedeki sunucu değil. Listeye yeniden bak."
+    },
+    "tray": {
+      "failed": "Saatin yanındaki simge gösterilemiyor: {{message}}"
+    },
+    "login": {
+      "failed": "Oturum açınca açılma ayarı değiştirilemedi: {{message}}"
+    },
+    "policy": {
+      "denied": "Kuruluşunuz buna izin vermiyor."
     }
   },
   "clients": {
@@ -1131,17 +1152,11 @@
       "denied": "Reddettiniz",
       "automatic": "Otomatik olarak izin verildi",
       "expired": "Süresi doldu: CLI yanıttan önce durdu",
-      "run": "{{client}} şunu çalıştırmak istiyor",
-      "edit": "{{client}} şunu düzenlemek istiyor",
-      "open": "{{client}} şunu açmak istiyor",
-      "use": "{{client}} {{tool}} kullanmak istiyor",
-      "askRun": "{{client}} bu komutu çalıştırabilsin mi?",
-      "askEdit": "{{client}} bu düzenlemeyi yapabilsin mi?",
-      "askOpen": "{{client}} bu sayfayı açabilsin mi?",
-      "askUse": "{{client}} {{tool}} kullanabilsin mi?",
-      "reason": "— {{reason}}",
-      "more": "İzin vermenin diğer yolları",
-      "answered": "{{decision}}:"
+      "run": "<c/> çalıştırılsın mı?",
+      "edit": "<c/> düzenlensin mi?",
+      "open": "<c/> açılsın mı?",
+      "use": "{{tool}} kullanılsın mı?",
+      "more": "İzin vermenin diğer yolları"
     },
     "plan": {
       "title": "Plan",
@@ -1155,7 +1170,8 @@
       "approved": "Plan onaylandı",
       "changed": "Değişiklik istediniz: {{message}}",
       "kept": "Planlamaya devam ettiniz",
-      "expired": "Süresi doldu: CLI yanıttan önce durdu"
+      "expired": "Süresi doldu: CLI yanıttan önce durdu",
+      "done": "{{total}} adımdan {{done}} tamam"
     },
     "options": {
       "model": "Model",
@@ -1262,7 +1278,8 @@
       "search": "Aranıyor…",
       "web": "Web'de aranıyor…",
       "agent": "Bir ajan çalıştırılıyor…",
-      "other": "Çalışıyor…"
+      "other": "Çalışıyor…",
+      "page": "{{name}} açılıyor…"
     },
     "undo": {
       "button": "Geri al",
@@ -1337,7 +1354,6 @@
     },
     "activity": {
       "progress": "İlerleme",
-      "of": "{{done}} / {{total}}",
       "pending": "Bekliyor",
       "running": "Çalışıyor",
       "done": "Bitti",
@@ -1359,7 +1375,9 @@
         "shell": "Kabuk",
         "monitor": "İzleyici",
         "other": "Görev"
-      }
+      },
+      "toDo": "{{n}} yapılacak",
+      "completed": "{{n}} tamamlandı"
     },
     "mcp": {
       "title": "MCP sunucuları",
@@ -1432,7 +1450,41 @@
     "pasted": {
       "name": "Yapıştırılan metin",
       "use": "Mesaja ekle"
-    }
+    },
+    "did": {
+      "read": "{{name}} okundu",
+      "edit": "{{name}} düzenlendi",
+      "write": "{{name}} yazıldı",
+      "run": "{{name}} çalıştırıldı",
+      "search": "{{name}} arandı",
+      "web": "Web’de arandı: {{name}}",
+      "page": "{{name}} açıldı",
+      "agent": "Ajan: {{name}}",
+      "look": "Projeye göz atıldı",
+      "failed": "Başarısız: {{error}}",
+      "other": "{{name}} kullanıldı"
+    },
+    "thoughtFor": "{{duration}} düşündü",
+    "thought": "Düşündü",
+    "failedCount": "{{n}} başarısız",
+    "skippedCount": "{{n}} atlandı",
+    "contextTitle": "Bağlam",
+    "contextLeft": "Kalan",
+    "suggest": {
+      "label": "Öneriler",
+      "review": "Değişiklikleri gözden geçir",
+      "tests": "Testleri yeniden çalıştır",
+      "commit": "Commit yap",
+      "pr": "Pull request aç"
+    },
+    "steps_one": "{{count}} adım",
+    "steps_other": "{{count}} adım",
+    "testsRan_one": "{{count}} test çalıştırıldı",
+    "testsRan_other": "{{count}} test çalıştırıldı",
+    "libraryFrames_one": "Kitaplıklardan {{count}} satır",
+    "libraryFrames_other": "Kitaplıklardan {{count}} satır",
+    "sources_one": "{{count}} kaynak kullanıldı",
+    "sources_other": "{{count}} kaynak kullanıldı"
   },
   "panes": {
     "terminal": "Terminal",
@@ -2330,24 +2382,27 @@
   },
   "phone": {
     "qr": "Eşleştirme QR kodu",
-    "how": "NexumAI Studio'yu tarayıcıda açar. Tek dokunuşla ulaşmak için ana ekrana ekleyin.",
-    "phones": "Eşleştirilmiş telefonlar",
-    "none": "Henüz bağlanan telefon yok.",
+    "phones": "Telefonlarınız",
+    "none": "Henüz telefon yok.",
     "connected": "Şu an bağlı",
     "notConnected": "Bağlı değil",
-    "forget": "Telefonları unut",
-    "forgetHint": "Eşleştirilmiş tüm telefonların bağlantısını keser ve yeni bir QR kodu gösterir.",
     "signInBody": "Telefondan denetim, eşitlemenin kullandığı NexumAI hesabınızı kullanır.",
     "signIn": "Giriş yap",
     "heading": "Ajanlarını telefonundan yanıtla",
     "lead": "Uygulama kurman gerekmez. Bu bilgisayar açık olmalı ve NexumAI Studio çalışmalı.",
-    "step1": "1. Aç",
-    "step1Hint": "Yalnızca eşleştirdiğin telefonlar bağlanabilir. Mesajlar şifrelidir.",
-    "turnOn": "Aç",
-    "turnOff": "Kapat",
-    "step2": "2. Kodu kameranla tara",
-    "step3": "3. İki ekranda da aynı numaranın göründüğünü kontrol et",
-    "writing": "Telefonunuzda yazılıyor…"
+    "writing": "Telefonunuzda yazılıyor…",
+    "wants": "{{name}} bağlanmak istiyor",
+    "wantsHint": "Yalnızca telefon aynı numarayı gösteriyorsa izin verin.",
+    "allow": "İzin ver",
+    "deny": "İzin verme",
+    "shared": "Önceden eşlenen telefonlar",
+    "sharedHint": "Aynı anahtarı paylaştıkları için birlikte kaldırılırlar.",
+    "seen": "Son görülme: {{when}}",
+    "alertsOn": "Bildirimler açık",
+    "add": "Telefon ekle",
+    "scan": "Bunu telefonun kamerasıyla tarayın",
+    "scanHint": "Kod tek bir telefon içindir. Sonraki telefon kendi kodunu alır.",
+    "copyLink": "Bağlantıyı kopyala"
   },
   "mobile": {
     "title": "NexumAI Studio",
@@ -2355,8 +2410,8 @@
     "online": "Bağlı",
     "offline": "Bilgisayar çevrimdışı",
     "connecting": "Bağlanıyor…",
-    "pairTitle": "Bu telefonu eşleştir",
-    "pairBody": "Bilgisayarınızda NexumAI Studio → Telefon bölümünü açın, telefondan denetimi etkinleştirin ve QR kodunu bu telefonun kamerasıyla tarayın.",
+    "pairTitle": "Bilgisayarınıza bağlanın",
+    "pairBody": "Bilgisayarınızda Telefon sayfasını açın ve kodu tarayın. Bunu ana ekrandan açtıysanız bağlantıyı buraya yapıştırın.",
     "noSessions": "Bilgisayarınızda açık oturum yok.",
     "waiting": "Sizi bekliyor",
     "working": "Çalışıyor…",
@@ -2370,7 +2425,75 @@
     "send": "Gönder",
     "failed": "Olmadı. Tekrar deneyin.",
     "number": "Numara {{n}}",
-    "writing": "Bilgisayarınızda yazılıyor…"
+    "writing": "Bilgisayarınızda yazılıyor…",
+    "link": "Eşleme bağlantısı",
+    "connect": "Bağlan",
+    "badLink": "Bu bir eşleme bağlantısı değil. Telefon sayfasından yeniden kopyalayın.",
+    "waitTitle": "Bu telefona bilgisayarınızda izin verin",
+    "waitBody": "Bilgisayar aynı numarayı gösteriyor. Orada İzin ver'e basın.",
+    "alerts": "Bildirimleri aç",
+    "alertsHome": "Önce bu sayfayı ana ekrana ekleyin, oradan açın ve bildirimleri açın.",
+    "alertsBlocked": "Bu sayfa için bildirimler engellenmiş. Tarayıcı ayarlarından izin verin.",
+    "finished": "Bitti",
+    "ended": "Hatayla sona erdi",
+    "newChat": "Yeni sohbet",
+    "project": "Proje",
+    "account": "Hesap",
+    "model": "Model",
+    "text": "Mesaj",
+    "what": "Ne yapsın?",
+    "apart": "Ayrı bir kopyada çalış",
+    "apartHint": "Kendi dosyaların olduğu gibi kalır.",
+    "start": "Başlat",
+    "starting": "Başlatılıyor…",
+    "listFrom": "Bunlar {{time}} itibarıyla sohbetler. Yazdıkların bağlantı gelince gönderilir.",
+    "chatFrom": "Bağlantı yok. Bu, sohbetin {{time}} hâli.",
+    "notKept": "Bağlantı yok ve bu sohbet henüz bu telefonda değil.",
+    "unsent": "Bağlantı bekleniyor",
+    "sending": "Gönderiliyor…",
+    "again": "Tekrar dene",
+    "queue": "Sırada",
+    "unqueue": "Sıradan çıkar",
+    "toQueue": "Sıraya ekle",
+    "stop": "Durdur",
+    "addPhoto": "Fotoğraf ekle",
+    "photo": "Fotoğraf {{n}}",
+    "removePhoto": "{{n}}. fotoğrafı kaldır",
+    "thisChat": "Bu sohbet",
+    "asksLess": "Daha az soran kipler yalnızca bilgisayarda seçilebilir.",
+    "changes": "Değişiklikler",
+    "moreFiles": "{{n}} dosya daha değişti. Commit'i bilgisayarda yap.",
+    "commit": "Commit yap…",
+    "commitPush": "Commit yap ve {{branch}} dalına gönder",
+    "commitOnly": "Yalnızca commit",
+    "pushTo": "{{branch}} dalına gönder",
+    "pushTitle": "{{branch}} dalına gönderilsin mi?",
+    "committed": "Commit yapıldı.",
+    "committedPushed": "Commit yapıldı ve gönderildi.",
+    "pushed": "Gönderildi.",
+    "tapLine": "Yorum yapmak için bir satıra dokun.",
+    "cut": "Bu dosya burada gösterilemeyecek kadar uzun. Kalanı bilgisayarda.",
+    "prNumber": "Pull request {{n}}",
+    "prState": {
+      "open": "açık",
+      "draft": "taslak",
+      "merged": "birleştirildi",
+      "closed": "kapalı"
+    },
+    "checksPassed": "Tüm denetimler geçti",
+    "noPr": "Bu sohbetin dalında pull request yok.",
+    "writeComment": "Yorum yaz",
+    "sendComment": "Yorumu gönder",
+    "merge": "Birleştir…",
+    "mergeTitle": "{{n}} numaralı pull request birleştirilsin mi?",
+    "mergeBody": "Bu, GitHub'da {{base}} dalını herkes için değiştirir.",
+    "pick": "Bir sohbet seç",
+    "commitTitle_one": "{{count}} dosyayı commit yap",
+    "commitTitle_other": "{{count}} dosyayı commit yap",
+    "sendComments_one": "{{client}} için {{count}} yorum gönder",
+    "sendComments_other": "{{client}} için {{count}} yorum gönder",
+    "photos_one": "{{count}} fotoğraf",
+    "photos_other": "{{count}} fotoğraf"
   },
   "teams": {
     "title": "Ekipler",
@@ -4410,7 +4533,11 @@
     "set": "Kuruluşunuz tarafından ayarlandı",
     "notAllowed": "Kuruluşunuz izin vermiyor",
     "broken": "Kuruluşunuzun ayarları okunamıyor",
-    "brokenBody": "Düzeltilene kadar hiçbir yapay zekâ istemcisi başlamaz, kullanım verisi gönderilmez ve hiçbir şey kendiliğinden güncellenmez. Bunu yöneticinize gösterin, sonra uygulamayı yeniden başlatın. {{place}}: {{reason}}"
+    "brokenBody": "Düzeltilene kadar hiçbir yapay zekâ istemcisi başlamaz, kullanım verisi gönderilmez, hiçbir şey kendiliğinden güncellenmez; telefonla kontrol, eşitleme, sohbet botları, çerez içe aktarma ve otomatik hesap değiştirme kapalıdır. Bunu yöneticinize gösterin, sonra uygulamayı yeniden başlatın. {{place}}: {{reason}}",
+    "setBy": "{{name}} tarafından ayarlandı",
+    "off": "Kapalı",
+    "phone": "Telefonla kontrol",
+    "phoneAccount": "Telefonla kontrol yine de NexumAI hesabınızı kullanır."
   },
   "quit": {
     "agents_one": "{{count}} ajan",
@@ -4470,5 +4597,16 @@
     "askBody": "Bildirmek ister misin? Gönderilecek her şey bu. Herkese açık bir GitHub kaydı olarak açılır ve orada göndermeden hiçbir şey yayımlanmaz.",
     "never": "Bir daha sorma",
     "open": "Raporu aç"
+  },
+  "tray": {
+    "keep": "Pencereyi kapatınca çalışmaya devam et",
+    "keepHint": "Telefon, otomasyonlar ve limit bekleyen sohbetler devam eder. Saatin yanındaki simge pencereyi geri getirir.",
+    "phoneHeading": "Pencereyi kapattığında",
+    "phoneHint": "Bu kapalıysa pencere kapanınca telefon durur.",
+    "login": "Bilgisayarda oturum açınca aç",
+    "loginHint": "Pencere olmadan, yalnızca simgeyle başlar.",
+    "waiting": "Seni bekliyor",
+    "open": "NexumAI Studio'yu aç",
+    "quit": "Çık"
   }
 }

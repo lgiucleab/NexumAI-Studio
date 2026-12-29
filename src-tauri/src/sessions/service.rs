@@ -1420,7 +1420,7 @@ impl SessionService {
             live: live.clone(),
             generation,
             root,
-            text: String::new(),
+            text: None,
             attachments: self.attachments.get().cloned(),
             mcp_calls: HashMap::new(),
             mcp_answer: None,
@@ -1554,7 +1554,7 @@ impl SessionService {
             fork,
             at: at.map(String::from),
             effort: session.effort.clone(),
-            permission_mode: session.permission_mode.clone(),
+            permission_mode: crate::policy::mode(session.client, session.permission_mode.clone()),
             extra_env: vec![crate::cli::chat_env(session.id)],
             keep,
             ..Default::default()
@@ -1632,6 +1632,17 @@ impl SessionService {
             let (tool, _) = pending
                 .get(request_id)
                 .ok_or_else(|| ServiceError::NotPending(request_id.to_string()))?;
+            // Carrying a plan out takes the CLI out of plan mode, the only one some policies leave.
+            let mode = match &plan {
+                Some(PlanAnswer::StartAcceptingEdits) => Some("acceptEdits".to_string()),
+                _ => None,
+            };
+            if tool == PLAN_TOOL
+                && decision != PermissionDecision::Deny
+                && crate::policy::mode(session.client, mode.clone()) != mode
+            {
+                return Err(StorageError::Refused("policy.denied").into());
+            }
             // A question is answered or skipped: a plain "allow" would tell the agent nothing.
             let question = tool == QUESTION_TOOL && decision != PermissionDecision::Deny;
             if plan.is_none() && question == answers.iter().all(Vec::is_empty) {
@@ -1759,7 +1770,7 @@ impl SessionService {
             fork: fork_from.is_some(),
             resume: session.cli_session_id.clone().or(fork_from),
             effort: session.effort.clone(),
-            permission_mode: session.permission_mode.clone(),
+            permission_mode: crate::policy::mode(session.client, session.permission_mode.clone()),
             prompt,
             ..Default::default()
         };
@@ -1946,7 +1957,9 @@ impl SessionService {
         effort: Option<String>,
         permission_mode: Option<String>,
     ) -> Result<(), ServiceError> {
-        sessions::get(&self.db, session_id)?.ok_or(ServiceError::NotFound(session_id))?;
+        let session =
+            sessions::get(&self.db, session_id)?.ok_or(ServiceError::NotFound(session_id))?;
+        let permission_mode = crate::policy::mode(session.client, permission_mode);
         let live = self.live(session_id);
         let running = live.process.lock().await.is_some();
         if running {
@@ -2101,8 +2114,8 @@ struct Pump {
     generation: u64,
     /// The folder the session works in; "always allow" file rules stop at it.
     root: PathBuf,
-    /// Streamed text not stored yet.
-    text: String,
+    /// The streamed answer or thinking not stored yet, its pieces joined.
+    text: Option<AgentEvent>,
     /// Where an MCP App's page is kept.
     attachments: Option<PathBuf>,
     /// The MCP tools running: call id -> (name, input).
@@ -2227,12 +2240,9 @@ impl Pump {
         });
     }
 
-    /// Stores the pending text as one `TextDelta` row.
+    /// Stores what streamed so far as one row.
     fn flush_text(&mut self) {
-        if !self.text.is_empty() {
-            let e = AgentEvent::TextDelta {
-                text: std::mem::take(&mut self.text),
-            };
+        if let Some(e) = self.text.take() {
             let _ = messages::append(&self.db, self.session.id, "assistant", &e);
         }
     }
@@ -2251,15 +2261,27 @@ impl Pump {
             let mut steered = self.live.steered.lock().unwrap();
             match &e {
                 AgentEvent::ToolResult { .. } => steered.iter_mut().for_each(|s| s.step = true),
-                AgentEvent::TextDelta { .. } | AgentEvent::ToolCall { .. } => {
-                    steered.iter_mut().for_each(|s| s.read |= s.step)
-                }
+                AgentEvent::TextDelta { .. }
+                | AgentEvent::Thinking { .. }
+                | AgentEvent::ToolCall { .. } => steered.iter_mut().for_each(|s| s.read |= s.step),
                 AgentEvent::Idle | AgentEvent::Exited { .. } => steered.clear(),
                 _ => {}
             }
         }
-        if let AgentEvent::TextDelta { text } = &e {
-            self.text.push_str(text);
+        if let AgentEvent::TextDelta { .. } | AgentEvent::Thinking { .. } = &e {
+            match (&mut self.text, &e) {
+                (
+                    Some(AgentEvent::TextDelta { text: all }),
+                    AgentEvent::TextDelta { text: more },
+                )
+                | (Some(AgentEvent::Thinking { text: all }), AgentEvent::Thinking { text: more }) => {
+                    all.push_str(more)
+                }
+                _ => {
+                    self.flush_text();
+                    self.text = Some(e.clone());
+                }
+            }
             self.emit(&e);
             return true;
         }

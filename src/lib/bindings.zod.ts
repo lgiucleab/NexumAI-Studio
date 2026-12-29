@@ -439,6 +439,8 @@ export const entryStateSchema = z.union([z.literal("Active"), z.literal("Removed
 
 export const errorClassSchema = z.union([z.literal("sign_in"), z.literal("limit"), z.literal("network"), z.literal("crash"), z.literal("other")]);
 
+export const featureSchema = z.union([z.literal("phone"), z.literal("sync"), z.literal("bots"), z.literal("cookieImport"), z.literal("autoAccountSwitch")]);
+
 export const hunkSchema = z.object({
     header: z.string(),
     lines: z.array(diffLineSchema),
@@ -919,6 +921,11 @@ export const messageFieldsSchema = z.object({
 
 export const modeSchema = z.union([z.literal("dark"), z.literal("light")]);
 
+export const modeLimitSchema = z.object({
+    client: clientKindSchema,
+    modes: z.array(z.string().nullable())
+});
+
 export const modelListSchema = z.object({
     main: z.array(z.string()),
     more: z.array(z.string())
@@ -960,17 +967,25 @@ export const pendingDeviceSchema = z.object({
     tampered: z.boolean()
 });
 
+export const phoneCodeSchema = z.object({
+    id: z.number(),
+    link: z.string(),
+    qrSvg: z.string()
+});
+
 export const phoneInfoSchema = z.object({
+    id: z.number(),
     name: z.string(),
-    connected: z.boolean()
+    number: z.string().nullable(),
+    shared: z.boolean(),
+    connected: z.boolean(),
+    seen: z.number(),
+    alerts: z.boolean()
 });
 
 export const phoneStatusSchema = z.object({
-    enabled: z.boolean(),
     signedIn: z.boolean(),
-    link: z.string().nullable(),
-    qrSvg: z.string().nullable(),
-    number: z.string().nullable(),
+    code: phoneCodeSchema.nullable(),
     phones: z.array(phoneInfoSchema)
 });
 
@@ -1580,6 +1595,52 @@ export const agentEventSchema: z.ZodSchema<AgentEvent> = z.lazy(() => z.union([z
         unified: z.never().optional()
     })), z.object({
         type: z.literal("text_delta"),
+        text: z.string()
+    }).and(z.object({
+        account: z.never().optional(),
+        answers: z.never().optional(),
+        app: z.never().optional(),
+        attachments: z.never().optional(),
+        automatic: z.never().optional(),
+        cli_session_id: z.never().optional(),
+        code: z.never().optional(),
+        commands: z.never().optional(),
+        context_tokens: z.never().optional(),
+        context_window: z.never().optional(),
+        cost_usd: z.never().optional(),
+        count: z.never().optional(),
+        decision: z.never().optional(),
+        duration_ms: z.never().optional(),
+        event: z.never().optional(),
+        file: z.never().optional(),
+        from: z.never().optional(),
+        id: z.never().optional(),
+        input: z.never().optional(),
+        is_error: z.never().optional(),
+        kind: z.never().optional(),
+        left: z.never().optional(),
+        message: z.never().optional(),
+        model: z.never().optional(),
+        models: z.never().optional(),
+        modes: z.never().optional(),
+        name: z.never().optional(),
+        output: z.never().optional(),
+        parent: z.never().optional(),
+        path: z.never().optional(),
+        queued: z.never().optional(),
+        raw: z.never().optional(),
+        remembered: z.never().optional(),
+        resets_at: z.never().optional(),
+        result: z.never().optional(),
+        server: z.never().optional(),
+        shown: z.never().optional(),
+        skills: z.never().optional(),
+        state: z.never().optional(),
+        title: z.never().optional(),
+        tool: z.never().optional(),
+        unified: z.never().optional()
+    })), z.object({
+        type: z.literal("thinking"),
         text: z.string()
     }).and(z.object({
         account: z.never().optional(),
@@ -2859,6 +2920,9 @@ export const policySchema = z.object({
     noTelemetry: z.boolean(),
     updates: updateModeSchema.nullable(),
     allowed: z.array(clientKindSchema).nullable(),
+    denied: z.array(featureSchema),
+    modes: z.array(modeLimitSchema),
+    organization: z.string().nullable(),
     problem: problemSchema.nullable()
 });
 

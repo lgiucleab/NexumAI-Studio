@@ -2,7 +2,7 @@
 
 # NexumAI Studio Privacy Policy
 
-Version 2026-12-24
+Version 2026-12-28
 
 This policy covers the sign-in and sync service that the NexumAI Studio desktop app uses. NexumAI Studio itself runs on your computer; the service only exists so you can sign in and sync between your devices.
 
@@ -78,8 +78,18 @@ To erase this data: Settings → Browser and passwords signs a profile out of it
 - **Updates.** The app looks for a new version in this project's releases on GitHub, which sees your IP address. In Settings → General you can stop it from looking by itself. It also runs the update commands of the agents that have one, such as Claude Code and Codex, when they are not running, and those contact their makers; the switch "Update agents by themselves" in the same place turns that off.
 - **Sounds.** If you pick your own file for a notification, the app keeps only where the file is.
 - **Resources.** To show the processor and memory in use, the app looks at the programs it started. Nothing of it is saved or sent.
-- **Company policy.** An administrator can turn anonymous usage data off, choose how updates work and limit which CLIs start. The app reads that from the computer's own settings when it opens and sends nothing about it.
+- **Company policy.** An administrator can turn anonymous usage data off, choose how updates work, limit which CLIs start and how little they may ask, and switch off phone control, sync, chat bots, cookie import and automatic account switching. The app reads that from the computer's own settings when it opens and sends nothing about it.
 - **Problem reports.** The app writes problems down in a small log that stays on your computer: when, which part, and an error code or number, never your messages, code, emails or passwords. If the app closed by surprise, it asks at the next start whether you want to report it and shows the whole text. Only if you say yes does it open a public GitHub issue in your browser with that text filled in; GitHub gets the text then, and it is published when you submit it.
+
+## Your phone
+
+Phone control is off until you add a phone. The phone opens a web page from our server; there is no app to install.
+
+- **What passes through our server.** Everything between your computer and your phone is encrypted on one and opened on the other: chats, photos, changes and what you ask for. Our server passes the sealed messages on without keeping them. It sees that both are connected, when, and how large the messages are.
+- **Keys.** Each phone has its own key. It is in the code you scan, and the app asks you to compare a number before a new phone can see anything. Removing one phone leaves the others alone.
+- **Alerts.** Only if you turn them on, on the phone. Your computer encrypts each alert for that phone and sends it through the push service of the phone's browser, such as Apple's, Google's or Mozilla's. That service sees when an alert goes to your phone, not what it says. An alert holds the chat's name and what happened, never what the agent wrote.
+- **What stays on the phone.** The last 20 chats you opened, the list of chats and the messages you wrote with no connection, all encrypted, so you can read them offline. They are deleted when you remove the phone and the page hears of it, or when you clear the site's data in the browser.
+- **When you close the window.** If you turn on "Keep running when I close the window", the app stays beside the clock and the phone goes on working. If you quit the app, the phone stops.
 
 ## Other computers (SSH, WSL and cloud machines)
 

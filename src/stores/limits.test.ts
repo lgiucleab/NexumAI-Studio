@@ -42,6 +42,7 @@ vi.mock('./app', () => ({
 }))
 
 const { nextAccount, useLimits, whyNone } = await import('./limits')
+const { usePolicy } = await import('../lib/policy')
 const { setChatPrefs } = await import('../lib/chat-prefs')
 const limits = () => useLimits.getState()
 const HOUR = 3_600_000
@@ -188,4 +189,12 @@ test('why no other account takes over', () => {
   // With one account there is nothing to say, and nothing with the switch off.
   app.accounts = app.accounts.slice(0, 1)
   expect(why()).toBeNull()
+})
+
+test('no chat moves when the organization forbids it', () => {
+  usePolicy.setState({ denied: ['autoAccountSwitch'] })
+  expect(nextAccount(app.accounts[0], Date.now())).toBeNull()
+  expect(whyNone(app.accounts[0], Date.now())).toBeNull()
+  usePolicy.setState({ denied: [] })
+  expect(nextAccount(app.accounts[0], Date.now())).not.toBeNull()
 })

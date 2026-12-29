@@ -66,7 +66,10 @@ pub enum MenuNode {
 }
 
 /// Builds one entry.
-fn build<R: Runtime>(app: &AppHandle<R>, node: &MenuNode) -> tauri::Result<MenuItemKind<R>> {
+pub(crate) fn build<R: Runtime>(
+    app: &AppHandle<R>,
+    node: &MenuNode,
+) -> tauri::Result<MenuItemKind<R>> {
     Ok(match node {
         MenuNode::Item {
             id,

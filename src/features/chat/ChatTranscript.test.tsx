@@ -163,10 +163,10 @@ test('fold is closed when the turn ended and opens on click', async () => {
   render(<ChatTranscript items={workedTurn()} client="claude" onAnswer={() => {}} />)
   const fold = screen.getByRole('button', { name: /Worked for 2m 14s/ })
   expect(fold).toHaveAttribute('aria-expanded', 'false')
-  expect(screen.queryByText('a.rs')).toBeNull()
+  expect(screen.queryByText('Read a.rs')).toBeNull()
   await userEvent.click(fold)
   expect(fold).toHaveAttribute('aria-expanded', 'true')
-  expect(screen.getByText('a.rs')).toBeInTheDocument()
+  expect(screen.getByText('Read a.rs')).toBeInTheDocument()
 })
 
 test("an edit's diff in the open fold is drawn by the diff view, with its counts", async () => {

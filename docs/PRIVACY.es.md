@@ -2,7 +2,7 @@
 
 # Política de privacidad de NexumAI Studio
 
-Versión 2026-12-24
+Versión 2026-12-28
 
 Esta política cubre el servicio de inicio de sesión y sincronización que usa la aplicación de escritorio de NexumAI Studio. NexumAI Studio se ejecuta en tu ordenador; el servicio solo existe para que puedas iniciar sesión y sincronizar tus dispositivos.
 
@@ -78,8 +78,18 @@ Para borrar estos datos: Ajustes → Navegador y contraseñas cierra la sesión 
 - **Actualizaciones.** La aplicación busca versiones nuevas en las publicaciones de este proyecto en GitHub, que ve tu dirección IP. En Ajustes → General puedes hacer que no busque por su cuenta. También ejecuta los comandos de actualización de los agentes que tienen uno, como Claude Code y Codex, cuando no están en marcha, y estos se conectan con sus fabricantes; el interruptor «Actualizar los agentes automáticamente», en el mismo sitio, lo desactiva.
 - **Sonidos.** Si eliges tu propio archivo para una notificación, la aplicación solo guarda dónde está.
 - **Recursos.** Para mostrar el procesador y la memoria en uso, la aplicación mira los programas que ha iniciado. Nada de eso se guarda ni se envía.
-- **Política de empresa.** Un administrador puede desactivar los datos de uso anónimos, elegir cómo funcionan las actualizaciones y limitar qué CLI se inician. La aplicación lo lee de los ajustes del propio ordenador al abrirse y no envía nada sobre ello.
+- **Política de empresa.** Un administrador puede desactivar los datos de uso anónimos, elegir cómo funcionan las actualizaciones, limitar qué CLI se inician y lo poco que pueden preguntar, y desactivar el control desde el móvil, la sincronización, los bots, la importación de cookies y el cambio automático de cuenta. La aplicación lo lee de los ajustes del propio ordenador al abrirse y no envía nada sobre ello.
 - **Informes de problemas.** La aplicación anota los problemas en un pequeño registro que se queda en tu ordenador: cuándo, qué parte y un código o número de error, nunca tus mensajes, código, correos ni contraseñas. Si la aplicación se cerró de golpe, al abrirla de nuevo te pregunta si quieres avisar y te enseña el texto completo. Solo si dices que sí abre en tu navegador una incidencia pública de GitHub con ese texto ya escrito; GitHub recibe el texto en ese momento, y se publica cuando la envías.
+
+## Tu móvil
+
+El control desde el móvil está desactivado hasta que añades un móvil. El móvil abre una página web de nuestro servidor; no hay ninguna app que instalar.
+
+- **Qué pasa por nuestro servidor.** Todo lo que va entre tu ordenador y tu móvil se cifra en uno y se abre en el otro: chats, fotos, cambios y lo que pides. Nuestro servidor pasa los mensajes cifrados sin guardarlos. Ve que los dos están conectados, cuándo y el tamaño de los mensajes.
+- **Claves.** Cada móvil tiene su propia clave. Va en el código que escaneas, y la app te pide comparar un número antes de que un móvil nuevo pueda ver nada. Quitar un móvil no afecta a los demás.
+- **Avisos.** Solo si los activas, en el móvil. Tu ordenador cifra cada aviso para ese móvil y lo envía por el servicio de notificaciones del navegador del móvil, como el de Apple, Google o Mozilla. Ese servicio ve cuándo llega un aviso a tu móvil, no lo que dice. Un aviso lleva el nombre del chat y qué ha pasado, nunca lo que escribió el agente.
+- **Qué se queda en el móvil.** Los últimos 20 chats que abriste, la lista de chats y los mensajes que escribiste sin conexión, todo cifrado, para que puedas leerlos sin conexión. Se borran cuando quitas el móvil y la página se entera, o cuando borras los datos del sitio en el navegador.
+- **Cuando cierras la ventana.** Si activas «Seguir funcionando al cerrar la ventana», la app se queda junto al reloj y el móvil sigue funcionando. Si sales de la app, el móvil deja de funcionar.
 
 ## Otros ordenadores (SSH, WSL y máquinas en la nube)
 

@@ -29,22 +29,22 @@ beforeEach(() => setChatPrefs({ toolDetail: 'folded' }))
 test('the cost is inside the fold, not under the answer', () => {
   setup()
   expect(screen.queryByText('$0.01')).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: 'Worked for 1m 1s' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Worked for 1m 1s 2 steps · 1 failed' }))
   expect(screen.getByText('$0.01')).toBeInTheDocument()
-  expect(screen.getByText('Read')).toBeInTheDocument()
+  expect(screen.getByText('Read a.ts')).toBeInTheDocument()
 })
 
 test('open: the steps show without a click', () => {
   setChatPrefs({ toolDetail: 'open' })
   setup()
-  expect(screen.getByText('Read')).toBeInTheDocument()
+  expect(screen.getByText('Read a.ts')).toBeInTheDocument()
 })
 
 test('hidden: only what failed shows, and the cost is under the answer', () => {
   setChatPrefs({ toolDetail: 'hidden' })
   setup()
   expect(screen.queryByText(/Worked for/)).toBeNull()
-  expect(screen.queryByText('Read')).toBeNull()
-  expect(screen.getByText('Bash')).toBeInTheDocument()
+  expect(screen.queryByText('Read a.ts')).toBeNull()
+  expect(screen.getByText('Ran make')).toBeInTheDocument()
   expect(screen.getByText('$0.01 · 61 s')).toBeInTheDocument()
 })

@@ -91,10 +91,10 @@ test('draft cannot send until an account is chosen', async () => {
 test('context use is shown as a ring labelled with the percentage', () => {
   render(
     <TooltipProvider>
-      <Composer {...props({ context: 0.22 })} />
+      <Composer {...props({ context: { used: 220000, total: 1000000 } })} />
     </TooltipProvider>
   )
-  expect(screen.getByRole('img', { name: '22% context' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '22% context' })).toBeInTheDocument()
 })
 
 test('the model button shows the reported model and effort; the menu sets both', async () => {

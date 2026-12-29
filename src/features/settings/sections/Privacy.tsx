@@ -6,6 +6,7 @@
  */
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { usePolicyText } from '../../../lib/policy'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import {
@@ -50,9 +51,10 @@ export function PrivacySection() {
       .then(setStatus)
       .catch(() => {})
   }
+  const setBy = usePolicyText()
   const note = status?.blockedBy
     ? status.blockedBy === 'policy'
-      ? t('policy.set')
+      ? setBy
       : t('settings.privacy.blocked', { name: status.blockedBy })
     : status && !status.available
       ? t('settings.privacy.noKey')

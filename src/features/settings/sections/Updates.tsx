@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { useTranslation } from 'react-i18next'
-import { usePolicy } from '../../../lib/policy'
+import { usePolicy, usePolicyText } from '../../../lib/policy'
 import {
   UPDATE_MODES,
   setUpdatePrefs,
@@ -26,6 +26,7 @@ import { Segmented, SettingRow } from '../rows'
 export function UpdateMode() {
   const { t, i18n } = useTranslation()
   const mode = useUpdateMode()
+  const setBy = usePolicyText()
   const decided = usePolicy((p) => p.updates !== null)
   const { update, phase, until, skipWait } = useUpdates()
   return (
@@ -36,7 +37,7 @@ export function UpdateMode() {
         description={
           <>
             {t(`updates.mode.${mode}Hint`)}
-            {decided && <span className="mt-1 block text-warning">{t('policy.set')}</span>}
+            {decided && <span className="mt-1 block text-warning">{setBy}</span>}
           </>
         }
       >
@@ -68,6 +69,7 @@ export function UpdateMode() {
 export function UpdateAgents() {
   const { t } = useTranslation()
   const on = useAgentUpdates((s) => s.on)
+  const setBy = usePolicyText()
   const held = usePolicy((p) => p.updates !== null && p.updates !== 'install')
   return (
     <SettingRow
@@ -76,7 +78,7 @@ export function UpdateAgents() {
       description={
         <>
           {t('updates.agents.hint')}
-          {held && <span className="mt-1 block text-warning">{t('policy.set')}</span>}
+          {held && <span className="mt-1 block text-warning">{setBy}</span>}
         </>
       }
     >

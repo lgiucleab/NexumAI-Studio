@@ -77,6 +77,8 @@ models: string[];
 modes: string[] }) & { account?: never; answers?: never; app?: never; attachments?: never; automatic?: never; code?: never; context_tokens?: never; context_window?: never; cost_usd?: never; count?: never; decision?: never; duration_ms?: never; event?: never; file?: never; from?: never; id?: never; input?: never; is_error?: never; kind?: never; left?: never; message?: never; name?: never; output?: never; parent?: never; path?: never; queued?: never; raw?: never; remembered?: never; resets_at?: never; result?: never; server?: never; shown?: never; state?: never; text?: never; title?: never; tool?: never; unified?: never } | 
 /**  A chunk of assistant text, streamed as it is generated. */
 ({ type: "text_delta"; text: string }) & { account?: never; answers?: never; app?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; count?: never; decision?: never; duration_ms?: never; event?: never; file?: never; from?: never; id?: never; input?: never; is_error?: never; kind?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; parent?: never; path?: never; queued?: never; raw?: never; remembered?: never; resets_at?: never; result?: never; server?: never; shown?: never; skills?: never; state?: never; title?: never; tool?: never; unified?: never } | 
+/**  A chunk of what the agent thinks before it acts or answers, as its CLI sums it up. */
+({ type: "thinking"; text: string }) & { account?: never; answers?: never; app?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; count?: never; decision?: never; duration_ms?: never; event?: never; file?: never; from?: never; id?: never; input?: never; is_error?: never; kind?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; name?: never; output?: never; parent?: never; path?: never; queued?: never; raw?: never; remembered?: never; resets_at?: never; result?: never; server?: never; shown?: never; skills?: never; state?: never; title?: never; tool?: never; unified?: never } | 
 /**  The agent decided to call a tool. */
 ({ type: "tool_call"; id: string; name: string; input: Value }) & { account?: never; answers?: never; app?: never; attachments?: never; automatic?: never; cli_session_id?: never; code?: never; commands?: never; context_tokens?: never; context_window?: never; cost_usd?: never; count?: never; decision?: never; duration_ms?: never; event?: never; file?: never; from?: never; is_error?: never; kind?: never; left?: never; message?: never; model?: never; models?: never; modes?: never; output?: never; parent?: never; path?: never; queued?: never; raw?: never; remembered?: never; resets_at?: never; result?: never; server?: never; shown?: never; skills?: never; state?: never; text?: never; title?: never; tool?: never; unified?: never } | 
 /**  The result of an earlier tool call (matched by `id`). */
@@ -919,6 +921,9 @@ export type EntryState =
 /**  What kind of error an agent hit; never its message. */
 export type ErrorClass = "sign_in" | "limit" | "network" | "crash" | "other";
 
+/**  What an organization can switch off. */
+export type Feature = "phone" | "sync" | "bots" | "cookieImport" | "autoAccountSwitch";
+
 /**  One file's changes, kept chunks first. `binary` files have no chunks. */
 export type FileDiff = {
 	path: string,
@@ -1676,6 +1681,12 @@ export type MessageFields = {
 /**  The interface a theme is for. */
 export type Mode = "dark" | "light";
 
+/**  The modes a CLI's chats may have, from the strictest; None is the CLI's own default. */
+export type ModeLimit = {
+	client: ClientKind,
+	modes: (string | null)[],
+};
+
 /**  Model ids, as the CLI's `--model` takes them, in the CLI's own order. */
 export type ModelList = {
 	/**  The newest of each kind: the menu's main rows. */
@@ -1752,24 +1763,36 @@ export type PermissionDecision = "allow" | "deny" |
 /**  Allow now and remember it for this project (persistence arrives in phase 1). */
 "always_allow";
 
-/**  A phone as the desktop's settings show it. */
-export type PhoneInfo = {
-	name: string,
-	connected: boolean,
+/**  The code that pairs the next phone. */
+export type PhoneCode = {
+	id: number,
+	/**  The pairing link. Holds the key. */
+	link: string,
+	/**  The link as an SVG QR code. */
+	qrSvg: string,
 };
 
-/**  What the Phone settings show. */
-export type PhoneStatus = {
-	/**  Whether phone control is on. */
-	enabled: boolean,
-	/**  Whether the Nexum account is signed in (needed to turn it on). */
-	signedIn: boolean,
-	/**  The pairing link, while on. Holds the key: shown only as the QR code. */
-	link: string | null,
-	/**  The link as an SVG QR code. */
-	qrSvg: string | null,
-	/**  What the phone shows too, once it is paired. */
+/**  A phone that used its code. */
+export type PhoneInfo = {
+	id: number,
+	name: string,
+	/**  The number to compare, while it waits for the user's word; the phone shows it too. */
 	number: string | null,
+	/**  Several phones paired before each one had its own key. */
+	shared: boolean,
+	connected: boolean,
+	/**  When it was last heard (Unix ms); 0 = not known. */
+	seen: number,
+	/**  Whether it gets alerts. */
+	alerts: boolean,
+};
+
+/**  What the Phone page shows. */
+export type PhoneStatus = {
+	/**  Whether the Nexum account is signed in (needed to add a phone). */
+	signedIn: boolean,
+	/**  The code on screen, until a phone uses it. */
+	code: PhoneCode | null,
 	phones: PhoneInfo[],
 };
 
@@ -1811,6 +1834,15 @@ export type Policy = {
 	updates: UpdateMode | null,
 	/**  The only CLIs that may start. */
 	allowed: ClientKind[] | null,
+	/**  What is off. */
+	denied: Feature[],
+	/**
+	 *  The modes chats may have; empty leaves them to the user. A CLI that is not in it only has
+	 *  its own default.
+	 */
+	modes: ModeLimit[],
+	/**  The organization's name, to show. */
+	organization: string | null,
 	problem: Problem | null,
 };
 

@@ -61,3 +61,14 @@ pub(super) fn ask(data: &Path, args: Vec<String>) -> Result<Reply, String> {
         _ => format!("NexumAI Studio did not answer: {e}"),
     })
 }
+
+/// Whether the app is open already; then it shows its window, unless this start is a quiet one.
+/// Two apps at once would work on the same chats.
+pub fn open_already(quiet: bool) -> bool {
+    let words = vec![if quiet { "status" } else { "show" }.to_string()];
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || tx.send(ask(&data_dir(), words)));
+    // One that hangs must not keep the user from a new one.
+    let answer = rx.recv_timeout(std::time::Duration::from_secs(5));
+    matches!(answer, Ok(Ok(reply)) if reply.code == 0)
+}

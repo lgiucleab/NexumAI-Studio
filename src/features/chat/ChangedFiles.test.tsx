@@ -28,14 +28,19 @@ const item: Extract<Item, { kind: 'changes' }> = {
   diffs: [{ path: '/p/callback.ts', unified: '@@ -1,1 +1,1 @@\n-a\n+b' }]
 }
 
-test('lists three files, marks new ones, and shows the rest on demand', async () => {
-  render(<ChangedFiles item={item} onOpenDiff={() => {}} />)
+test('lists the files in their folders, marks new ones, and shows the rest on demand', async () => {
+  const many = Array.from({ length: 6 }, (_, n) => file(`src/f${n}.ts`, 1, 0))
+  render(<ChangedFiles item={{ ...item, list: [...item.list, ...many] }} onOpenDiff={() => {}} />)
   expect(screen.getByText('Changed 5 files')).toBeInTheDocument()
+  expect(screen.queryByText('session.ts')).toBeNull()
+  await userEvent.click(screen.getByRole('button', { name: 'Show 3 more' }))
+  expect(screen.getByText('session.ts')).toBeInTheDocument()
   expect(screen.getByText('redirect.test.ts')).toHaveClass('text-green')
   expect(screen.getByText('A')).toBeInTheDocument()
-  expect(screen.queryByText('routes.ts')).toBeNull()
-  await userEvent.click(screen.getByRole('button', { name: 'Show 2 more' }))
-  expect(screen.getByText('routes.ts')).toBeInTheDocument()
+  expect(screen.getByText('src/f0.ts')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'src' }))
+  expect(screen.queryByText('src/f0.ts')).toBeNull()
+  expect(screen.getByText('session.ts')).toBeInTheDocument()
 })
 
 test('a file row and View changes open the diff', async () => {

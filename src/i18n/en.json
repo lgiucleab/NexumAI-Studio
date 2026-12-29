@@ -138,7 +138,19 @@
     },
     "phone": {
       "sign_in": "Sign in to your NexumAI account first.",
-      "unreachable": "NexumAI Studio couldn't reach its server. Check your connection and try again."
+      "unreachable": "NexumAI Studio couldn't reach its server. Check your connection and try again.",
+      "too_many": "Five phones are the most. Remove one first.",
+      "alerts": "Alerts don't work with this browser.",
+      "gone": "That is no longer on the computer.",
+      "model": "That account doesn't have this model.",
+      "empty": "Write a message first.",
+      "old": "The computer has another version of NexumAI Studio. Update it and reload this page.",
+      "photo": "A photo didn't arrive whole. Send it again.",
+      "mode": "This mode can only be chosen on the computer.",
+      "file": "That file has no changes now.",
+      "changed": "The files changed since you looked. Look again, then commit.",
+      "merging": "There are conflicts. Finish the merge on the computer first.",
+      "unsure": "The computer stopped in the middle, so this may or may not be done. Check before you repeat it."
     },
     "teams": {
       "invalid": "A team needs a name, one account per role and 1 to 10 rounds."
@@ -288,6 +300,15 @@
     },
     "ports": {
       "changed": "That server is no longer the one in the list. Look at the list again."
+    },
+    "tray": {
+      "failed": "The icon beside the clock can't be shown: {{message}}"
+    },
+    "login": {
+      "failed": "Opening at sign-in couldn't be changed: {{message}}"
+    },
+    "policy": {
+      "denied": "Your organization doesn't allow this."
     }
   },
   "clients": {
@@ -1131,17 +1152,11 @@
       "denied": "You denied",
       "automatic": "Allowed automatically",
       "expired": "Expired: the CLI stopped before an answer",
-      "run": "{{client}} wants to run",
-      "edit": "{{client}} wants to edit",
-      "open": "{{client}} wants to open",
-      "use": "{{client}} wants to use {{tool}}",
-      "askRun": "Allow {{client}} to run this command?",
-      "askEdit": "Allow {{client}} to make this edit?",
-      "askOpen": "Allow {{client}} to open this page?",
-      "askUse": "Allow {{client}} to use {{tool}}?",
-      "reason": "— {{reason}}",
-      "more": "More ways to allow",
-      "answered": "{{decision}}:"
+      "run": "Run <c/>?",
+      "edit": "Edit <c/>?",
+      "open": "Open <c/>?",
+      "use": "Use {{tool}}?",
+      "more": "More ways to allow"
     },
     "plan": {
       "title": "Plan",
@@ -1155,7 +1170,8 @@
       "approved": "Plan approved",
       "changed": "You asked for changes: {{message}}",
       "kept": "You kept planning",
-      "expired": "Expired: the CLI stopped before an answer"
+      "expired": "Expired: the CLI stopped before an answer",
+      "done": "{{done}} of {{total}} done"
     },
     "options": {
       "model": "Model",
@@ -1262,7 +1278,8 @@
       "search": "Searching…",
       "web": "Searching the web…",
       "agent": "Running an agent…",
-      "other": "Working…"
+      "other": "Working…",
+      "page": "Opening {{name}}…"
     },
     "undo": {
       "button": "Undo",
@@ -1337,7 +1354,6 @@
     },
     "activity": {
       "progress": "Progress",
-      "of": "{{done}} of {{total}}",
       "pending": "Pending",
       "running": "Running",
       "done": "Done",
@@ -1359,7 +1375,9 @@
         "shell": "Shell",
         "monitor": "Monitor",
         "other": "Task"
-      }
+      },
+      "toDo": "{{n}} to do",
+      "completed": "{{n}} completed"
     },
     "mcp": {
       "title": "MCP servers",
@@ -1432,7 +1450,41 @@
     "pasted": {
       "name": "Pasted text",
       "use": "Put it in the message"
-    }
+    },
+    "did": {
+      "read": "Read {{name}}",
+      "edit": "Edited {{name}}",
+      "write": "Wrote {{name}}",
+      "run": "Ran {{name}}",
+      "search": "Searched for {{name}}",
+      "web": "Searched the web for {{name}}",
+      "page": "Opened {{name}}",
+      "agent": "Agent: {{name}}",
+      "look": "Looked through the project",
+      "failed": "Failed: {{error}}",
+      "other": "Used {{name}}"
+    },
+    "thoughtFor": "Thought for {{duration}}",
+    "thought": "Thought",
+    "failedCount": "{{n}} failed",
+    "skippedCount": "{{n}} skipped",
+    "contextTitle": "Context",
+    "contextLeft": "Left",
+    "suggest": {
+      "label": "Suggestions",
+      "review": "Review the changes",
+      "tests": "Run the tests again",
+      "commit": "Commit",
+      "pr": "Open a pull request"
+    },
+    "steps_one": "{{count}} step",
+    "steps_other": "{{count}} steps",
+    "testsRan_one": "Ran {{count}} test",
+    "testsRan_other": "Ran {{count}} tests",
+    "libraryFrames_one": "{{count}} frame from libraries",
+    "libraryFrames_other": "{{count}} frames from libraries",
+    "sources_one": "Used {{count}} source",
+    "sources_other": "Used {{count}} sources"
   },
   "panes": {
     "terminal": "Terminal",
@@ -2330,24 +2382,27 @@
   },
   "phone": {
     "qr": "Pairing QR code",
-    "how": "It opens NexumAI Studio in the browser. Add it to your home screen to keep it one tap away.",
-    "phones": "Paired phones",
-    "none": "No phone has connected yet.",
+    "phones": "Your phones",
+    "none": "No phone yet.",
     "connected": "Connected now",
     "notConnected": "Not connected",
-    "forget": "Forget phones",
-    "forgetHint": "Cuts every paired phone off and shows a new QR code.",
     "signInBody": "Phone control uses your NexumAI account, the same one sync uses.",
     "signIn": "Sign in",
     "heading": "Answer your agents from your phone",
     "lead": "No app to install. This computer must be on, with NexumAI Studio open.",
-    "step1": "1. Turn it on",
-    "step1Hint": "Only the phones you pair can connect. Messages are encrypted.",
-    "turnOn": "Turn on",
-    "turnOff": "Turn off",
-    "step2": "2. Scan the code with your camera",
-    "step3": "3. Check that both screens show the same number",
-    "writing": "Writing on your phone…"
+    "writing": "Writing on your phone…",
+    "wants": "{{name}} wants to connect",
+    "wantsHint": "Allow it only if the phone shows the same number.",
+    "allow": "Allow",
+    "deny": "Don't allow",
+    "shared": "Phones paired before",
+    "sharedHint": "They share one key, so they are removed together.",
+    "seen": "Last seen {{when}}",
+    "alertsOn": "Alerts on",
+    "add": "Add a phone",
+    "scan": "Scan this with the phone's camera",
+    "scanHint": "The code works for one phone. The next phone gets its own.",
+    "copyLink": "Copy the link"
   },
   "mobile": {
     "title": "NexumAI Studio",
@@ -2355,8 +2410,8 @@
     "online": "Connected",
     "offline": "Computer offline",
     "connecting": "Connecting…",
-    "pairTitle": "Pair this phone",
-    "pairBody": "On your computer, open NexumAI Studio → Phone, turn on phone control and scan the QR code with this phone's camera.",
+    "pairTitle": "Connect to your computer",
+    "pairBody": "Open the Phone page on your computer and scan the code. If you opened this from the Home Screen, paste the link here instead.",
     "noSessions": "No sessions open on your computer.",
     "waiting": "Waiting for you",
     "working": "Working…",
@@ -2370,7 +2425,75 @@
     "send": "Send",
     "failed": "That didn't work. Try again.",
     "number": "Number {{n}}",
-    "writing": "Writing on your computer…"
+    "writing": "Writing on your computer…",
+    "link": "Pairing link",
+    "connect": "Connect",
+    "badLink": "This is not a pairing link. Copy it again from the Phone page.",
+    "waitTitle": "Allow this phone on your computer",
+    "waitBody": "The computer shows the same number. Press Allow there.",
+    "alerts": "Turn on alerts",
+    "alertsHome": "Add this page to your Home Screen first, open it from there, and turn on alerts.",
+    "alertsBlocked": "Alerts are blocked for this page. Allow them in your browser's settings.",
+    "finished": "Finished",
+    "ended": "Ended with an error",
+    "newChat": "New chat",
+    "project": "Project",
+    "account": "Account",
+    "model": "Model",
+    "text": "Message",
+    "what": "What should it do?",
+    "apart": "Work in a separate copy",
+    "apartHint": "Your own files stay as they are.",
+    "start": "Start",
+    "starting": "Starting…",
+    "listFrom": "These are the chats from {{time}}. What you write is sent when the connection is back.",
+    "chatFrom": "No connection. This is the chat from {{time}}.",
+    "notKept": "No connection, and this chat is not on this phone yet.",
+    "unsent": "Waiting for a connection",
+    "sending": "Sending…",
+    "again": "Try again",
+    "queue": "Next in the queue",
+    "unqueue": "Remove from the queue",
+    "toQueue": "Add to the queue",
+    "stop": "Stop",
+    "addPhoto": "Add a photo",
+    "photo": "Photo {{n}}",
+    "removePhoto": "Remove photo {{n}}",
+    "thisChat": "This chat",
+    "asksLess": "Modes that ask less can only be chosen on the computer.",
+    "changes": "Changes",
+    "moreFiles": "{{n}} more files changed. Commit them on the computer.",
+    "commit": "Commit…",
+    "commitPush": "Commit and push to {{branch}}",
+    "commitOnly": "Only commit",
+    "pushTo": "Push to {{branch}}",
+    "pushTitle": "Push to {{branch}}?",
+    "committed": "Committed.",
+    "committedPushed": "Committed and pushed.",
+    "pushed": "Pushed.",
+    "tapLine": "Tap a line to comment on it.",
+    "cut": "This file is too long to show here. The rest is on the computer.",
+    "prNumber": "Pull request {{n}}",
+    "prState": {
+      "open": "open",
+      "draft": "draft",
+      "merged": "merged",
+      "closed": "closed"
+    },
+    "checksPassed": "All checks passed",
+    "noPr": "This chat's branch has no pull request.",
+    "writeComment": "Write a comment",
+    "sendComment": "Send the comment",
+    "merge": "Merge…",
+    "mergeTitle": "Merge pull request {{n}}?",
+    "mergeBody": "This changes {{base}} on GitHub for everyone.",
+    "pick": "Pick a chat",
+    "commitTitle_one": "Commit {{count}} file",
+    "commitTitle_other": "Commit {{count}} files",
+    "sendComments_one": "Send {{count}} comment to {{client}}",
+    "sendComments_other": "Send {{count}} comments to {{client}}",
+    "photos_one": "{{count}} photo",
+    "photos_other": "{{count}} photos"
   },
   "teams": {
     "title": "Teams",
@@ -4413,7 +4536,11 @@
     "set": "Set by your organization",
     "notAllowed": "Not allowed by your organization",
     "broken": "Your organization's settings can't be read",
-    "brokenBody": "Until they are fixed, no AI client starts, no usage data is sent and nothing updates by itself. Show this to your administrator, then restart the app. {{place}}: {{reason}}"
+    "brokenBody": "Until they are fixed, no AI client starts, no usage data is sent, nothing updates by itself, and phone control, sync, chat bots, cookie import and automatic account switching are off. Show this to your administrator, then restart the app. {{place}}: {{reason}}",
+    "setBy": "Set by {{name}}",
+    "off": "Off",
+    "phone": "Phone control",
+    "phoneAccount": "Phone control still uses your NexumAI account."
   },
   "quit": {
     "agents_one": "{{count}} agent",
@@ -4473,5 +4600,16 @@
     "askBody": "Do you want to report it? This is all that would be sent. It opens as a public GitHub issue, and nothing is published until you press Submit there.",
     "never": "Don't ask again",
     "open": "Open the report"
+  },
+  "tray": {
+    "keep": "Keep running when I close the window",
+    "keepHint": "The phone, automations and chats waiting for a limit go on. The icon beside the clock brings the window back.",
+    "phoneHeading": "When you close the window",
+    "phoneHint": "If this is off, the phone stops when the window closes.",
+    "login": "Open when I sign in to the computer",
+    "loginHint": "Starts with no window, only the icon.",
+    "waiting": "Waiting for you",
+    "open": "Open NexumAI Studio",
+    "quit": "Quit"
   }
 }

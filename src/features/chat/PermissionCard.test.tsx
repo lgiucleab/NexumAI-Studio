@@ -26,14 +26,13 @@ const item = (
   at: 0
 })
 
-test('open card shows paragraph, question and two buttons', async () => {
+test('open card shows the question and two buttons', async () => {
   const onAnswer = vi.fn()
   const { container } = render(
     <PermissionCard item={item('open')} client="claude" onAnswer={onAnswer} />
   )
-  expect(container).toHaveTextContent('Claude wants to run bun run test')
+  expect(container).toHaveTextContent('Run bun run test?')
   expect(screen.getByText('bun run test').tagName).toBe('CODE')
-  expect(screen.getByText('Allow Claude to run this command?')).toBeInTheDocument()
   // No keycaps drawn.
   expect(container.textContent).not.toMatch(/⌘|↵|Esc|Ctrl/)
   await userEvent.click(screen.getByRole('button', { name: en.chat.permission.allow }))
@@ -74,7 +73,7 @@ test('answered card is one line', () => {
   const { container } = render(
     <PermissionCard item={item('allowed')} client="claude" onAnswer={() => {}} />
   )
-  expect(container).toHaveTextContent(/^You allowed: bun run test$/)
+  expect(container).toHaveTextContent(/^bun run test You allowed$/)
   expect(screen.queryAllByRole('button')).toEqual([])
 })
 
@@ -95,7 +94,7 @@ test("a connector's link opens when it is allowed, and can't be allowed for alwa
       onAnswer={onAnswer}
     />
   )
-  expect(container).toHaveTextContent('tracker.example/sign-in — tracker: Sign in')
+  expect(container).toHaveTextContent('Open tracker.example/sign-in?tracker: Sign in')
   expect(screen.queryByRole('button', { name: en.chat.permission.always })).toBeNull()
   expect(openLink).not.toHaveBeenCalled()
   await userEvent.click(screen.getByRole('button', { name: en.chat.permission.allow }))

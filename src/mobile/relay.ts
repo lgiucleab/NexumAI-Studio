@@ -66,7 +66,9 @@ export class Relay {
     readonly channel: string,
     /** The number the computer shows too: `123 456`. */
     readonly number: string,
-    private readonly aead: CryptoKey
+    private readonly aead: CryptoKey,
+    /** Seals what stays on this phone. */
+    private readonly own: CryptoKey
   ) {}
 
   /** The relay for base64url key `b64`; null unless it is 32 bytes. */
@@ -80,9 +82,39 @@ export class Relay {
     const four = await hkdf(k, 'nexum/v1/relay-number', 32)
     const digits = String(new DataView(four.buffer).getUint32(0) % 1_000_000).padStart(6, '0')
     const number = `${digits.slice(0, 3)} ${digits.slice(3)}`
-    const raw = await hkdf(k, 'nexum/v1/relay-key', 256)
-    const aead = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt'])
-    return new Relay(channel, number, aead)
+    const aes = async (info: string) =>
+      crypto.subtle.importKey('raw', await hkdf(k, info, 256), 'AES-GCM', false, [
+        'encrypt',
+        'decrypt'
+      ])
+    return new Relay(
+      channel,
+      number,
+      await aes('nexum/v1/relay-key'),
+      await aes('nexum/v1/phone-store')
+    )
+  }
+
+  /** Seals `value` to stay on this phone under `name`. */
+  async lock(name: string, value: unknown): Promise<string> {
+    const iv = crypto.getRandomValues(new Uint8Array(12))
+    const how = { name: 'AES-GCM', iv, additionalData: enc.encode(name) }
+    const ct = await crypto.subtle.encrypt(how, this.own, enc.encode(JSON.stringify(value)))
+    return toB64(iv) + toB64(new Uint8Array(ct))
+  }
+
+  /** What `lock` sealed under `name`; null when it was another pairing's. */
+  async unlock(name: string, sealed: string): Promise<unknown> {
+    const iv = fromB64(sealed.slice(0, 16))
+    const ct = fromB64(sealed.slice(16))
+    if (!iv || !ct) {
+      return null
+    }
+    const how = { name: 'AES-GCM', iv, additionalData: enc.encode(name) }
+    return crypto.subtle.decrypt(how, this.own, ct).then(
+      (plain) => JSON.parse(new TextDecoder().decode(plain)),
+      () => null
+    )
   }
 
   /** `"nexum/v1/relay" || channel || dir`. */
@@ -140,21 +172,27 @@ export class Relay {
   }
 }
 
-/**
- * The relay for this phone: a key in `hash` (a fresh scan) replaces the
- * stored one; otherwise the stored key is used. Null when unpaired.
- */
+/** The relay of a pairing `link`, whose key replaces the stored one; null when it has none. */
+export async function keyFromLink(
+  link: string,
+  storage: KeyStorage = localStorage
+): Promise<Relay | null> {
+  const key = link.trim().split('#').at(-1) ?? ''
+  const relay = await Relay.fromKey(key)
+  if (relay) {
+    storage.setItem(KEY_STORE, key)
+  }
+  return relay
+}
+
+/** The relay for this phone: a key in `hash` (a fresh scan), else the stored one, else null. */
 export async function keyFromFragment(
   hash: string,
   storage: KeyStorage = localStorage
 ): Promise<Relay | null> {
-  const fresh = hash.replace(/^#/, '')
+  const fresh = hash && (await keyFromLink(hash, storage))
   if (fresh) {
-    const r = await Relay.fromKey(fresh)
-    if (r) {
-      storage.setItem(KEY_STORE, fresh)
-      return r
-    }
+    return fresh
   }
   const saved = storage.getItem(KEY_STORE)
   return saved ? Relay.fromKey(saved) : null

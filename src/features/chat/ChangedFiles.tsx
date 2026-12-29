@@ -1,15 +1,18 @@
 /**
- * The card after a reply that changed files: each file with its +/− (new
+ * The card after a reply that changed files: the files in their folders, each with its +/− (new
  * files in green with an "A"), "Show N more", "View changes" and Undo, which
  * asks first and puts the reply's files back as they were before it.
  */
 import { Button } from '@/components/ui/button'
-import { useState } from 'react'
+import { Folder } from 'lucide-react'
+import { useContext, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CodeIcon } from '../../components/icons'
+import { ChevronIcon, CodeIcon } from '../../components/icons'
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover'
 import type { ApiError } from '../../lib/api'
 import { cn } from '../../lib/cn'
+import { ChatFiles } from './chatFiles'
+import { treeRows } from './fileTree'
 import type { ChangedFile, Item } from './transcript'
 
 /** Signs before the line counts: punctuation, not translatable strings. */
@@ -17,12 +20,12 @@ const PLUS = '+'
 const MINUS = '−'
 const ADDED = 'A'
 /** Files shown before "Show N more". */
-const SHOWN = 3
+const SHOWN = 8
 
 type Changes = Extract<Item, { kind: 'changes' }>
 
 /** +n −n, the − left out at zero. */
-function Counts({ added, removed }: { added: number; removed: number }) {
+export function Counts({ added, removed }: { added: number; removed: number }) {
   return (
     <>
       <span className="text-green">{PLUS + added}</span>
@@ -31,15 +34,19 @@ function Counts({ added, removed }: { added: number; removed: number }) {
   )
 }
 
+/** Room before a row, by how deep it is. */
+const indent = (depth: number) => ({ paddingLeft: 16 + depth * 18 })
+
 /** One file row. */
-function Row({ file, onOpen }: { file: ChangedFile; onOpen?: () => void }) {
+function Row({ file, depth, onOpen }: { file: ChangedFile; depth: number; onOpen?: () => void }) {
   return (
     <button
       type="button"
       onClick={onOpen}
       disabled={!onOpen}
       title={file.path}
-      className="flex w-full items-center gap-3 px-4 py-1.5 text-left enabled:hover:bg-default"
+      style={indent(depth)}
+      className="flex w-full items-center gap-2.5 py-1 pr-4 text-left enabled:hover:bg-default"
     >
       <CodeIcon className="flex-none text-faint" />
       <span className={cn('min-w-0 truncate', file.created && 'text-green')}>{file.name}</span>
@@ -66,7 +73,14 @@ export function ChangedFiles({
   const [confirm, setConfirm] = useState(false)
   const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle')
   const [error, setError] = useState<string | null>(null)
-  const shown = all ? item.list : item.list.slice(0, SHOWN)
+  const [closed, setClosed] = useState<string[]>([])
+  const root = useContext(ChatFiles)?.root
+  const rows = useMemo(() => treeRows(item.list, root), [item.list, root])
+  // Its first files, with the folders they are in.
+  const cut = rows.filter((r) => r.file)[SHOWN]
+  const shown = (all || !cut ? rows : rows.slice(0, rows.indexOf(cut))).filter(
+    (r) => !closed.some((id) => r.above.startsWith(`${id}/`))
+  )
 
   const undo = async () => {
     if (!onUndo) {
@@ -132,14 +146,36 @@ export function ChangedFiles({
           ))}
       </div>
       <div className="py-1.5">
-        {shown.map((f) => (
-          <Row key={f.path} file={f} onOpen={onOpenDiff} />
-        ))}
+        {shown.map((r) =>
+          r.file ? (
+            <Row key={r.id} file={r.file} depth={r.depth} onOpen={onOpenDiff} />
+          ) : (
+            <button
+              key={r.id}
+              type="button"
+              aria-expanded={!closed.includes(r.id)}
+              style={indent(r.depth)}
+              onClick={() =>
+                setClosed((c) => (c.includes(r.id) ? c.filter((id) => id !== r.id) : [...c, r.id]))
+              }
+              className="flex w-full items-center gap-2.5 py-1 pr-4 text-left text-muted-foreground hover:bg-default"
+            >
+              <Folder aria-hidden className="size-3.5 flex-none" />
+              <span className="min-w-0 truncate">{r.name}</span>
+              <ChevronIcon
+                className={cn(
+                  'text-faint transition-transform',
+                  !closed.includes(r.id) && 'rotate-90'
+                )}
+              />
+            </button>
+          )
+        )}
         {!all && item.list.length > SHOWN && (
           <button
             type="button"
             onClick={() => setAll(true)}
-            className="py-1.5 pl-[46px] text-muted-foreground hover:text-foreground"
+            className="py-1.5 pl-4 text-muted-foreground hover:text-foreground"
           >
             {t('chat.showMore', { count: item.list.length - SHOWN })}
           </button>

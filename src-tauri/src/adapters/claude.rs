@@ -446,6 +446,10 @@ pub fn build_args(opts: &SpawnOptions) -> Vec<OsString> {
         "stdio",
         "--append-system-prompt",
         CHART_NOTE,
+        // What it thinks, in short, for the chat. It is billed the same without it. A setting and
+        // not `--thinking-display`: an older CLI would not start with a flag it does not know.
+        "--settings",
+        r#"{"showThinkingSummaries":true}"#,
     ]
     .into_iter()
     .map(OsString::from)
@@ -701,10 +705,18 @@ pub fn parse_line(line: &str) -> Vec<AgentEvent> {
             // A subagent's words come whole, in its own messages.
             if !v["parent_tool_use_id"].is_null() {
                 vec![]
-            } else if v["event"]["type"] == "content_block_delta" && delta["type"] == "text_delta" {
-                str_of(&delta["text"])
-                    .map(|text| vec![AgentEvent::TextDelta { text }])
-                    .unwrap_or_default()
+            } else if v["event"]["type"] == "content_block_delta" {
+                // Thinking is empty when the CLI keeps it to itself.
+                let words = |key: &str| str_of(&delta[key]).filter(|t| !t.is_empty());
+                match delta["type"].as_str() {
+                    Some("text_delta") => words("text").map(|text| AgentEvent::TextDelta { text }),
+                    Some("thinking_delta") => {
+                        words("thinking").map(|text| AgentEvent::Thinking { text })
+                    }
+                    _ => None,
+                }
+                .into_iter()
+                .collect()
             } else {
                 vec![]
             }
@@ -1427,6 +1439,17 @@ mod tests {
     }
 
     #[test]
+    fn thinking_is_told_when_there_is_some() {
+        let line = |text: &str| {
+            parse_line(&format!(
+                r#"{{"type":"stream_event","parent_tool_use_id":null,"event":{{"type":"content_block_delta","delta":{{"type":"thinking_delta","thinking":"{text}"}}}}}}"#
+            ))
+        };
+        assert_eq!(line("hm"), [AgentEvent::Thinking { text: "hm".into() }]);
+        assert_eq!(line(""), []);
+    }
+
+    #[test]
     fn build_args_defaults_effort_to_medium() {
         let args: Vec<String> = build_args(&SpawnOptions::default())
             .iter()
@@ -1516,6 +1539,7 @@ mod tests {
             "--output-format",
             "--verbose",
             "--include-partial-messages",
+            r#"{"showThinkingSummaries":true}"#,
         ] {
             assert!(
                 args.contains(&flag.to_string()),

@@ -27,7 +27,9 @@ import { isMac } from '../../../lib/platform'
 import type { ApiError, BrowserProfile } from '../../../lib/api'
 import { timeAgo } from '../../../lib/format'
 import { toastError } from '../../../lib/toast'
+import { usePolicy } from '../../../lib/policy'
 import { ImportDialog } from '../../browser/ImportDialog'
+import { LockedRow } from '../LockedRow'
 import { MAX_HIDDEN } from '../../browser/pages'
 import {
   addProfile,
@@ -60,6 +62,7 @@ export function BrowserSection() {
   const [adding, setAdding] = useState(false)
   const [ask, setAsk] = useState<Ask | null>(null)
   const [importing, setImporting] = useState<BrowserProfile | null>(null)
+  const noImport = usePolicy((p) => p.denied.includes('cookieImport'))
   const chromium = useHasChromium()
   useEffect(() => void loadProfiles(), [])
   const picked = profileOf(list, prefs.profile)
@@ -172,6 +175,7 @@ export function BrowserSection() {
             })}
           </RadioGroup>
         </div>
+        {noImport && <LockedRow title={t('browser.import.menu')} />}
         <SettingRow
           id="clear"
           title={t('settings.browser.clear')}
@@ -242,10 +246,14 @@ function Imported({ profile }: { profile: BrowserProfile }) {
 /** Import, and Refresh: the same sites again from the same Chrome profile. */
 function ImportButtons(props: { profile: BrowserProfile; name: string; onImport: () => void }) {
   const { t } = useTranslation()
+  const off = usePolicy((p) => p.denied.includes('cookieImport'))
   const { profile, name } = props
   const [busy, setBusy] = useState(false)
   const last = profile.imported
   const dir = last?.chrome
+  if (off) {
+    return null
+  }
   return (
     <>
       {last && dir && (

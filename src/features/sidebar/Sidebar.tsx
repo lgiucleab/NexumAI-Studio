@@ -50,6 +50,7 @@ import { SessionRow } from './SessionRow'
 import { ChatMenu } from './ChatMenu'
 import { SectionHeading } from './SectionHeading'
 import { useSelection } from './selection'
+import { asking, newChat } from './chats'
 import { arrange, hold, latest, type Entry, type Latest } from './arrange'
 import { isSnoozed } from './snooze'
 import { ViewMenu } from './ViewMenu'
@@ -61,13 +62,6 @@ import { ActivityBell, AgentsOptions } from '../activity/ActivityHeader'
 import { AgentsList } from '../activity/AgentsList'
 import { useActivityPrefs } from '../activity/prefs'
 
-/** Opens a new chat of the project. */
-function newChat(projectId: string) {
-  // A child chat's draft given up for a plain one.
-  useApp.getState().detachDraft()
-  void useApp.getState().open({ kind: 'draft', projectId })
-}
-
 /** What a ⌘n shortcut opens. */
 type Target =
   | { kind: 'session'; id: string }
@@ -77,20 +71,6 @@ type Target =
 /** The status line for a session's loaded events; null before its history is loaded. */
 function useLine(events: TimedEvent[] | undefined) {
   return useMemo(() => (events ? sessionLine(buildTranscript(events)) : null), [events])
-}
-
-/** Whether a loaded history has an open permission question, cached per events array. */
-const askingCache = new WeakMap<TimedEvent[], boolean>()
-function asking(events: TimedEvent[] | undefined): boolean {
-  if (!events) {
-    return false
-  }
-  let v = askingCache.get(events)
-  if (v === undefined) {
-    v = sessionLine(buildTranscript(events))?.kind === 'needs'
-    askingCache.set(events, v)
-  }
-  return v
 }
 
 /** The time of the last turn end in a loaded history, if any. */

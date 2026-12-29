@@ -54,6 +54,46 @@ pub fn typing(id: Uuid, on: bool) -> Value {
     json!({"type": "typing", "id": id, "on": on})
 }
 
+/// All a phone hears before the user allowed it on this computer.
+pub fn waiting() -> Value {
+    json!({"type": "waiting"})
+}
+
+/// The answer to a trusted phone's hello: the key it needs to ask for alerts, and whether this
+/// computer already has an address for them. It also says that this computer answers `ask`.
+pub fn welcome(db: &crate::storage::Db, phone: i64) -> Value {
+    let alerts = matches!(super::phones::get(db, phone), Ok(Some(p)) if p.push.is_some());
+    json!({"type": "welcome", "computer": computer(), "pushKey": super::push::public_key(db), "alerts": alerts})
+}
+
+/// This computer's name, as its system has it ("MacBook-Pro"); empty when it can't be asked.
+fn computer() -> &'static str {
+    static NAME: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    NAME.get_or_init(|| {
+        let name = std::env::var("COMPUTERNAME").unwrap_or_else(|_| {
+            let out = std::process::Command::new("hostname").output();
+            out.map_or_else(
+                |_| String::new(),
+                |o| String::from_utf8_lossy(&o.stdout).into(),
+            )
+        });
+        name.trim()
+            .split('.')
+            .next()
+            .unwrap_or_default()
+            .to_string()
+    })
+}
+
+/// Where a `push` message says alerts go, as it is kept; `None` when it is malformed or not a
+/// push service.
+pub fn push_of(msg: &Value) -> Option<String> {
+    let target: super::push::Target = serde_json::from_value(msg.clone()).ok()?;
+    super::push::accepted(&target)
+        .then(|| serde_json::to_string(&target).ok())
+        .flatten()
+}
+
 /// What a `typing` message says; `None` when it is malformed.
 pub fn typing_of(msg: &Value) -> Option<(Uuid, bool)> {
     let id = Uuid::parse_str(msg.get("id")?.as_str()?).ok()?;
@@ -85,6 +125,8 @@ pub trait Desk: Send + Sync {
         request: String,
         answers: Vec<Vec<String>>,
     ) -> Result<(), String>;
+    /// Answers an `ask` message (see `asks`): `{"value": …}` or `{"error": <code>}`.
+    async fn ask(&self, msg: &Value) -> Value;
 }
 
 /// The `sessions` message: waiting ones first, then the newest, as the phone
@@ -95,7 +137,7 @@ pub fn session_list(mut all: Vec<Value>) -> Value {
 }
 
 /// The first of `items` that together fit in one frame.
-fn fitting(items: impl IntoIterator<Item = Value>) -> Vec<Value> {
+pub(super) fn fitting(items: impl IntoIterator<Item = Value>) -> Vec<Value> {
     let mut bytes = 0;
     items
         .into_iter()
@@ -113,8 +155,12 @@ pub fn frame(key: &RelayKey, msg: &Value, now_ms: i64) -> Option<String> {
     (sealed.len() <= FRAME_MAX).then_some(sealed)
 }
 
-/// The replies to one phone message. Unknown or malformed messages get none.
-pub async fn handle(desk: &dyn Desk, msg: &Value) -> Vec<Value> {
+/// The replies to one phone message. Unknown or malformed messages get none, and a phone that is
+/// not `trusted` yet only hears that it waits.
+pub async fn handle(desk: &dyn Desk, trusted: bool, msg: &Value) -> Vec<Value> {
+    if !trusted {
+        return vec![waiting()];
+    }
     let id = || {
         msg.get("id")?
             .as_str()
@@ -125,9 +171,20 @@ pub async fn handle(desk: &dyn Desk, msg: &Value) -> Vec<Value> {
     if let Some(id) = id()
         && !desk.controllable(id)
     {
-        return error("session.not_found".into());
+        return match msg.get("rid") {
+            Some(rid) => {
+                vec![json!({"type": "reply", "rid": rid, "error": "session.not_found"})]
+            }
+            None => error("session.not_found".into()),
+        };
     }
     match msg.get("type").and_then(Value::as_str) {
+        Some("ask") => {
+            let mut reply = desk.ask(msg).await;
+            reply["type"] = json!("reply");
+            reply["rid"] = msg["rid"].clone();
+            vec![reply]
+        }
         Some("sessions") => vec![session_list(desk.sessions())],
         Some("history") => {
             let Some(id) = id() else { return vec![] };
@@ -199,7 +256,7 @@ pub fn for_phone(event: &AgentEvent) -> Value {
 }
 
 /// Cuts every string inside `v` to `max` characters, adding `…`.
-fn trim_strings(v: &mut Value, max: usize) {
+pub(super) fn trim_strings(v: &mut Value, max: usize) {
     match v {
         Value::String(s) if s.chars().count() > max => {
             *s = s.chars().take(max).collect::<String>() + "…";
@@ -240,6 +297,9 @@ mod tests {
         async fn send(&self, id: Uuid, text: String) -> Result<(), String> {
             self.sent.lock().unwrap().push((id, text));
             self.fail.clone().map_or(Ok(()), Err)
+        }
+        async fn ask(&self, msg: &Value) -> Value {
+            json!({"value": msg["what"]})
         }
         async fn answer_question(
             &self,
@@ -285,14 +345,39 @@ mod tests {
             json!({"type": "send", "id": HIDDEN, "text": "x"}),
             json!({"type": "answer", "id": HIDDEN, "requestId": "r", "decision": "allow"}),
         ] {
-            assert_eq!(handle(&f, &m).await, no, "{m}");
+            assert_eq!(handle(&f, true, &m).await, no, "{m}");
+        }
+        assert!(f.sent.lock().unwrap().is_empty() && f.answered.lock().unwrap().is_empty());
+        let ask = |id| json!({"type": "ask", "rid": "r", "what": "diff", "id": id});
+        assert_eq!(
+            handle(&f, true, &ask(HIDDEN)).await,
+            [json!({"type": "reply", "rid": "r", "error": "session.not_found"})]
+        );
+        assert_eq!(
+            handle(&f, true, &ask(ID)).await,
+            [json!({"type": "reply", "rid": "r", "value": "diff"})]
+        );
+    }
+
+    /// Before "Allow" on the computer, nothing goes out and nothing is done.
+    #[tokio::test]
+    async fn a_phone_that_waits_can_read_and_do_nothing() {
+        let f = Fake::default();
+        for m in [
+            json!({"type": "sessions"}),
+            json!({"type": "history", "id": ID}),
+            json!({"type": "send", "id": ID, "text": "x"}),
+            json!({"type": "answer", "id": ID, "requestId": "r", "decision": "allow"}),
+            json!({"type": "ask", "rid": "r", "what": "push", "id": ID}),
+        ] {
+            assert_eq!(handle(&f, false, &m).await, vec![waiting()], "{m}");
         }
         assert!(f.sent.lock().unwrap().is_empty() && f.answered.lock().unwrap().is_empty());
     }
 
     #[tokio::test]
     async fn sessions_request_lists_sessions() {
-        let out = handle(&Fake::default(), &json!({"type": "sessions"})).await;
+        let out = handle(&Fake::default(), true, &json!({"type": "sessions"})).await;
         assert_eq!(
             out,
             vec![json!({"type": "sessions", "sessions": [{"id": "x", "title": "T"}]})]
@@ -303,7 +388,7 @@ mod tests {
     async fn send_runs_and_errors_come_back_as_codes() {
         let ok = Fake::default();
         assert!(
-            handle(&ok, &json!({"type": "send", "id": ID, "text": "hi"}))
+            handle(&ok, true, &json!({"type": "send", "id": ID, "text": "hi"}))
                 .await
                 .is_empty()
         );
@@ -312,7 +397,12 @@ mod tests {
             fail: Some("session.busy".into()),
             ..Default::default()
         };
-        let out = handle(&busy, &json!({"type": "send", "id": ID, "text": "hi"})).await;
+        let out = handle(
+            &busy,
+            true,
+            &json!({"type": "send", "id": ID, "text": "hi"}),
+        )
+        .await;
         assert_eq!(out, vec![json!({"type": "error", "code": "session.busy"})]);
     }
 
@@ -321,7 +411,7 @@ mod tests {
         let f = Fake::default();
         let msg =
             json!({"type": "answer", "id": ID, "requestId": "r1", "decision": "always_allow"});
-        assert!(handle(&f, &msg).await.is_empty());
+        assert!(handle(&f, true, &msg).await.is_empty());
         let got = f.answered.lock().unwrap();
         assert_eq!(
             (got[0].1.as_str(), got[0].2),
@@ -334,7 +424,7 @@ mod tests {
         let f = Fake::default();
         let msg = json!({"type": "answer", "id": ID, "requestId": "q1", "decision": "allow",
             "answers": [["SQLite"], []]});
-        assert!(handle(&f, &msg).await.is_empty());
+        assert!(handle(&f, true, &msg).await.is_empty());
         assert!(f.answered.lock().unwrap().is_empty());
         let got = f.replied.lock().unwrap();
         assert_eq!(got[0], ("q1".into(), vec![vec!["SQLite".into()], vec![]]));
@@ -349,7 +439,7 @@ mod tests {
             json!({"type": "answer", "id": ID, "requestId": "r", "decision": "maybe"}),
             json!(7),
         ] {
-            assert!(handle(&f, &m).await.is_empty(), "{m}");
+            assert!(handle(&f, true, &m).await.is_empty(), "{m}");
         }
         assert!(f.sent.lock().unwrap().is_empty() && f.answered.lock().unwrap().is_empty());
     }
@@ -438,7 +528,7 @@ mod tests {
             history: (0..200).map(big).collect(),
             ..Default::default()
         };
-        let out = handle(&f, &json!({"type": "history", "id": ID})).await;
+        let out = handle(&f, true, &json!({"type": "history", "id": ID})).await;
         let bytes = serde_json::to_vec(&out[0]).unwrap().len();
         assert!(bytes <= REPLY_BYTES, "{bytes}");
         // The newest events are the ones kept.
@@ -472,7 +562,7 @@ mod tests {
                 .collect(),
             ..Default::default()
         };
-        let out = handle(&f, &json!({"type": "history", "id": ID})).await;
+        let out = handle(&f, true, &json!({"type": "history", "id": ID})).await;
         let events = out[0]["events"].as_array().unwrap();
         assert_eq!(events.len(), HISTORY_MAX);
         assert_eq!(events[0]["text"], "50");

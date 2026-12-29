@@ -55,6 +55,9 @@ export const accountReplies: Record<string, (args: Record<string, unknown>) => u
     noTelemetry: false,
     updates: null,
     allowed: null,
+    denied: [],
+    modes: [],
+    organization: null,
     problem: null,
     ...window.__policy
   }),
@@ -87,6 +90,10 @@ export const accountReplies: Record<string, (args: Record<string, unknown>) => u
   sessions_back: () => window.__back?.splice(0) ?? [],
   sessions_cli_back: () => null,
   background_set: () => null,
+  tray_set: () => null,
+  tray_hide: () => true,
+  login_start: () => false,
+  login_start_set: () => null,
   background_stop: () => null,
   quit_completely: () => null,
   background_work: () => ({

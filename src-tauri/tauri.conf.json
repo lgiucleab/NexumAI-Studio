@@ -14,6 +14,8 @@
     "windows": [
       {
         "title": "NexumAI Studio",
+        "visible": false,
+        "backgroundThrottling": "disabled",
         "dragDropEnabled": false,
         "width": 1280,
         "height": 800,

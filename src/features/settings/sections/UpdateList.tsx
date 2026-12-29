@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
-import { usePolicy } from '../../../lib/policy'
+import { usePolicy, usePolicyText } from '../../../lib/policy'
 import { useHosts } from '../../../stores/hosts'
 import { useSetup } from '../../../stores/setup'
 import { setUpdatePrefs, useUpdatePrefs } from '../../updates/prefs'
@@ -32,6 +32,7 @@ export function UpdateList({ version }: { version: string | null }) {
   const { phase, update, checkNow, install } = useUpdates()
   const agents = useSetup((s) => s.agents)
   const hosts = useHosts((s) => s.list)
+  const setBy = usePolicyText()
   const held = usePolicy((p) => agentsHeld(p.updates))
   const [looking, setLooking] = useState(false)
   const [asking, setAsking] = useState(false)
@@ -71,10 +72,7 @@ export function UpdateList({ version }: { version: string | null }) {
             <Row
               key={a.client}
               name={t(`clients.${a.client}`)}
-              detail={[
-                a.version,
-                !a.updates ? t('updates.list.own') : held ? t('policy.set') : null
-              ]
+              detail={[a.version, !a.updates ? t('updates.list.own') : held ? setBy : null]
                 .filter(Boolean)
                 .join(' · ')}
             >
@@ -129,6 +127,7 @@ export function UpdateList({ version }: { version: string | null }) {
 /** Whether test versions are offered too; what an organization decided about updates wins. */
 export function TestVersions() {
   const { t } = useTranslation()
+  const setBy = usePolicyText()
   const decided = usePolicy((p) => p.updates !== null)
   const on = useUpdatePrefs((s) => s.test) && !decided
   const downloading = useUpdates((s) => s.phase === 'downloading')
@@ -139,7 +138,7 @@ export function TestVersions() {
       description={
         <>
           {t(on ? 'updates.test.onHint' : 'updates.test.hint')}
-          {decided && <span className="mt-1 block text-warning">{t('policy.set')}</span>}
+          {decided && <span className="mt-1 block text-warning">{setBy}</span>}
         </>
       }
     >

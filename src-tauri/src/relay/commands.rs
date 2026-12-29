@@ -1,38 +1,58 @@
-//! Phone control commands for the settings dialog: status (with the QR code
-//! as SVG), turning it on (a fresh pairing key, which needs the Nexum account)
-//! and off (the relay forgets the channel, the key is deleted, phones must
-//! pair again). "Forget phones" in the UI is off then on. A forget that
+//! Phone control commands for the Phone page: the phones and the code of the
+//! one being added, adding a phone (a fresh pairing key, which needs the Nexum
+//! account), allowing one that waits, and removing one (its key is deleted and
+//! the relay forgets its channel, so that phone must pair again). A forget that
 //! can't reach the server is remembered and retried at the next start or
-//! turn-on, so phones end on "pair again" rather than "offline" forever.
+//! removal, so the phone ends on "pair again" rather than "offline" forever.
 
 use serde::Serialize;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 use uuid::Uuid;
 
-use super::client::{KEY_SECRET, PhoneControl, PhoneInfo, saved_key};
+use super::client::PhoneControl;
 use super::crypto::RelayKey;
+use super::phones;
 use crate::commands::{ApiError, AppState, Ready};
 use crate::sync::transport::TokenSource;
 
-/// What the Phone settings show.
+/// What the Phone page shows.
 #[derive(Debug, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct PhoneStatus {
-    /// Whether phone control is on.
-    pub enabled: bool,
-    /// Whether the Nexum account is signed in (needed to turn it on).
+    /// Whether the Nexum account is signed in (needed to add a phone).
     pub signed_in: bool,
-    /// The pairing link, while on. Holds the key: shown only as the QR code.
-    pub link: Option<String>,
-    /// The link as an SVG QR code.
-    pub qr_svg: Option<String>,
-    /// What the phone shows too, once it is paired.
-    pub number: Option<String>,
+    /// The code on screen, until a phone uses it.
+    pub code: Option<PhoneCode>,
     pub phones: Vec<PhoneInfo>,
 }
 
-/// The `sync_secrets` name of a channel still to be forgotten on the server.
-const PENDING_FORGET: &str = "relay_forget";
+/// The code that pairs the next phone.
+#[derive(Debug, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PhoneCode {
+    pub id: i64,
+    /// The pairing link. Holds the key.
+    pub link: String,
+    /// The link as an SVG QR code.
+    pub qr_svg: String,
+}
+
+/// A phone that used its code.
+#[derive(Debug, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PhoneInfo {
+    pub id: i64,
+    pub name: String,
+    /// The number to compare, while it waits for the user's word; the phone shows it too.
+    pub number: Option<String>,
+    /// Several phones paired before each one had its own key.
+    pub shared: bool,
+    pub connected: bool,
+    /// When it was last heard (Unix ms); 0 = not known.
+    pub seen: i64,
+    /// Whether it gets alerts.
+    pub alerts: bool,
+}
 
 /// `POST /v1/relay/<what>?channel=` with the account's token; whether it succeeded.
 async fn relay_post(r: &Ready, what: &str, channel: &str) -> bool {
@@ -53,15 +73,22 @@ async fn relay_post(r: &Ready, what: &str, channel: &str) -> bool {
         .is_ok_and(|res| res.status().is_success())
 }
 
-/// Retries a forget that failed earlier; drops the marker once it worked.
-pub async fn retry_forget(r: &Ready) {
-    let Ok(Some(channel)) = crate::sync::secret_get(&r.db, PENDING_FORGET) else {
-        return;
-    };
-    let channel = String::from_utf8_lossy(&channel).into_owned();
-    if relay_post(r, "forget", &channel).await {
-        let _ = crate::sync::secret_delete(&r.db, PENDING_FORGET);
+/// Asks the server to forget the channels of removed phones; those it couldn't stay for next time.
+async fn forget_gone(r: &Ready) {
+    for (id, channel) in phones::gone(&r.db).unwrap_or_default() {
+        if relay_post(r, "forget", &channel).await {
+            let _ = phones::forgotten(&r.db, id);
+        }
     }
+}
+
+/// `forget_gone` without waiting for the server.
+pub fn forget_soon(app: AppHandle) {
+    tauri::async_runtime::spawn(async move {
+        if let Ok(r) = &app.state::<AppState>().0 {
+            forget_gone(r).await;
+        }
+    });
 }
 
 /// The pairing link for `key`: the key rides in the fragment, which browsers never send.
@@ -82,21 +109,43 @@ fn qr(text: &str) -> Option<String> {
 }
 
 /// The current status.
-async fn status(r: &Ready, control: &PhoneControl) -> PhoneStatus {
+async fn status(r: &Ready, control: &PhoneControl) -> Result<PhoneStatus, ApiError> {
     let signed_in = match &r.sync {
         Some(s) => s.auth.status().await.is_ok_and(|a| a.signed_in),
         None => false,
     };
-    let key = saved_key(&r.db);
-    let link = key.as_ref().and_then(|k| link(r, k));
-    PhoneStatus {
-        enabled: key.is_some(),
+    let (open, paired): (Vec<_>, Vec<_>) = phones::list(&r.db)?
+        .into_iter()
+        .partition(|p| p.state == "open");
+    let code = open.first().and_then(|p| {
+        let link = link(r, &p.relay_key()?)?;
+        let qr_svg = qr(&link)?;
+        Some(PhoneCode {
+            id: p.id,
+            link,
+            qr_svg,
+        })
+    });
+    let now = crate::storage::now_ms();
+    let phones = paired
+        .into_iter()
+        .map(|p| PhoneInfo {
+            id: p.id,
+            number: (!p.trusted())
+                .then(|| p.relay_key().map(|k| k.number()))
+                .flatten(),
+            shared: p.state == "shared",
+            connected: control.phones.connected(p.id, now),
+            seen: p.newest,
+            alerts: p.push.is_some(),
+            name: p.name,
+        })
+        .collect();
+    Ok(PhoneStatus {
         signed_in,
-        qr_svg: link.as_deref().and_then(qr),
-        number: key.as_ref().map(RelayKey::number),
-        link,
-        phones: control.phones.list(crate::storage::now_ms()),
-    }
+        code,
+        phones,
+    })
 }
 
 /// Phone control's status.
@@ -105,24 +154,34 @@ pub async fn phone_status(
     state: State<'_, AppState>,
     control: State<'_, PhoneControl>,
 ) -> Result<PhoneStatus, ApiError> {
-    Ok(status(state.ready()?, &control).await)
+    status(state.ready()?, &control).await
 }
 
-/// Turns phone control on with a fresh key. Needs the Nexum account.
+/// Shows a code for the next phone (the one on screen, if there is one). Needs the Nexum account.
 #[tauri::command]
-pub async fn phone_enable(
+pub async fn phone_add(
     app: AppHandle,
     state: State<'_, AppState>,
     control: State<'_, PhoneControl>,
 ) -> Result<PhoneStatus, ApiError> {
+    crate::policy::permit(crate::policy::Feature::Phone)?;
     let r = state.ready()?;
-    if !status(r, &control).await.signed_in {
+    let now = status(r, &control).await?;
+    if now.code.is_some() {
+        return Ok(now);
+    }
+    if !now.signed_in {
         return Err(ApiError::new(
             "phone.sign_in",
             "phone control needs the Nexum account",
         ));
     }
-    retry_forget(r).await;
+    if now.phones.len() >= phones::MAX {
+        return Err(ApiError::new(
+            "phone.too_many",
+            "no more phones can be added",
+        ));
+    }
     let key = RelayKey::generate();
     // Claimed before the QR is shown, so a phone that scans at once finds it.
     if !relay_post(r, "register", &key.channel()).await {
@@ -131,32 +190,54 @@ pub async fn phone_enable(
             "couldn't reach the sync server",
         ));
     }
-    crate::sync::secret_put(&r.db, KEY_SECRET, key.to_b64().as_bytes())
-        .map_err(|e| ApiError::from_sync(&e))?;
-    control.phones.clear();
-    control.start(app.clone(), key);
-    Ok(status(r, &control).await)
+    let id = phones::add(&r.db, &key)?;
+    if let Some(phone) = phones::get(&r.db, id)? {
+        control.start(app, &phone);
+    }
+    status(r, &control).await
 }
 
-/// Turns phone control off: the relay forgets the channel (retried later if
-/// the server can't be reached) and the key is deleted, so every paired
-/// phone must pair again.
+/// Lets the phone that waits on `id` read and drive the chats.
 #[tauri::command]
-pub async fn phone_disable(
+pub async fn phone_allow(
+    app: AppHandle,
     state: State<'_, AppState>,
     control: State<'_, PhoneControl>,
+    id: i64,
+) -> Result<PhoneStatus, ApiError> {
+    crate::policy::permit(crate::policy::Feature::Phone)?;
+    let r = state.ready()?;
+    phones::allow(&r.db, id)?;
+    if let Some(phone) = phones::get(&r.db, id)? {
+        // A new link: the relay tells the phone, which asks for the chats again.
+        control.start(app, &phone);
+    }
+    status(r, &control).await
+}
+
+/// Removes phone `id` (or voids the code on screen): it must pair again.
+#[tauri::command]
+pub async fn phone_remove(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    control: State<'_, PhoneControl>,
+    id: i64,
 ) -> Result<PhoneStatus, ApiError> {
     let r = state.ready()?;
-    control.stop();
-    if let Some(key) = saved_key(&r.db)
-        && !relay_post(r, "forget", &key.channel()).await
-    {
-        crate::sync::secret_put(&r.db, PENDING_FORGET, key.channel().as_bytes())
-            .map_err(|e| ApiError::from_sync(&e))?;
+    control.stop(id);
+    phones::remove(&r.db, id)?;
+    forget_soon(app);
+    status(r, &control).await
+}
+
+/// Removes every phone, and waits for the server to forget them.
+pub async fn remove_all(r: &Ready, control: &PhoneControl) -> Result<(), ApiError> {
+    for phone in phones::list(&r.db)? {
+        control.stop(phone.id);
+        phones::remove(&r.db, phone.id)?;
     }
-    crate::sync::secret_delete(&r.db, KEY_SECRET).map_err(|e| ApiError::from_sync(&e))?;
-    control.phones.clear();
-    Ok(status(r, &control).await)
+    forget_gone(r).await;
+    Ok(())
 }
 
 /// Tells the phones that have session `id` open whether it is being written

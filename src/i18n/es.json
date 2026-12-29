@@ -138,7 +138,19 @@
     },
     "phone": {
       "sign_in": "Primero inicia sesión en tu cuenta de NexumAI.",
-      "unreachable": "NexumAI Studio no ha podido conectar con su servidor. Comprueba la conexión y vuelve a intentarlo."
+      "unreachable": "NexumAI Studio no ha podido conectar con su servidor. Comprueba la conexión y vuelve a intentarlo.",
+      "too_many": "Cinco teléfonos es el máximo. Quita uno primero.",
+      "alerts": "Los avisos no funcionan con este navegador.",
+      "gone": "Eso ya no está en el ordenador.",
+      "model": "Esa cuenta no tiene este modelo.",
+      "empty": "Escribe un mensaje primero.",
+      "old": "El ordenador tiene otra versión de NexumAI Studio. Actualízala y recarga esta página.",
+      "photo": "Una foto no llegó completa. Envíala otra vez.",
+      "mode": "Este modo solo se elige en el ordenador.",
+      "file": "Ese archivo ya no tiene cambios.",
+      "changed": "Los archivos cambiaron desde que miraste. Míralos otra vez y haz el commit.",
+      "merging": "Hay conflictos. Termina antes la fusión en el ordenador.",
+      "unsure": "El ordenador se detuvo a la mitad, así que puede que esté hecho o no. Compruébalo antes de repetirlo."
     },
     "teams": {
       "invalid": "Un equipo necesita un nombre, una cuenta por rol y de 1 a 10 rondas."
@@ -288,6 +300,15 @@
     },
     "ports": {
       "changed": "Ese servidor ya no es el de la lista. Mira la lista otra vez."
+    },
+    "tray": {
+      "failed": "No se puede mostrar el icono junto al reloj: {{message}}"
+    },
+    "login": {
+      "failed": "No se pudo cambiar la apertura al iniciar sesión: {{message}}"
+    },
+    "policy": {
+      "denied": "Tu organización no permite esto."
     }
   },
   "clients": {
@@ -1131,17 +1152,11 @@
       "denied": "Denegaste",
       "automatic": "Permitido automáticamente",
       "expired": "Caducado: la CLI se detuvo antes de recibir respuesta",
-      "run": "{{client}} quiere ejecutar",
-      "edit": "{{client}} quiere editar",
-      "open": "{{client}} quiere abrir",
-      "use": "{{client}} quiere usar {{tool}}",
-      "askRun": "¿Permitir que {{client}} ejecute este comando?",
-      "askEdit": "¿Permitir que {{client}} haga esta edición?",
-      "askOpen": "¿Permitir que {{client}} abra esta página?",
-      "askUse": "¿Permitir que {{client}} use {{tool}}?",
-      "reason": "— {{reason}}",
-      "more": "Más formas de permitir",
-      "answered": "{{decision}}:"
+      "run": "¿Ejecutar <c/>?",
+      "edit": "¿Editar <c/>?",
+      "open": "¿Abrir <c/>?",
+      "use": "¿Usar {{tool}}?",
+      "more": "Más formas de permitir"
     },
     "plan": {
       "title": "Plan",
@@ -1155,7 +1170,8 @@
       "approved": "Plan aprobado",
       "changed": "Pediste cambios: {{message}}",
       "kept": "Seguiste planificando",
-      "expired": "Caducado: la CLI se detuvo antes de una respuesta"
+      "expired": "Caducado: la CLI se detuvo antes de una respuesta",
+      "done": "{{done}} de {{total}} hechas"
     },
     "options": {
       "model": "Modelo",
@@ -1262,7 +1278,8 @@
       "search": "Buscando…",
       "web": "Buscando en la web…",
       "agent": "Ejecutando un agente…",
-      "other": "Trabajando…"
+      "other": "Trabajando…",
+      "page": "Abriendo {{name}}…"
     },
     "undo": {
       "button": "Deshacer",
@@ -1337,7 +1354,6 @@
     },
     "activity": {
       "progress": "Progreso",
-      "of": "{{done}} de {{total}}",
       "pending": "Pendiente",
       "running": "En curso",
       "done": "Hecho",
@@ -1359,7 +1375,9 @@
         "shell": "Terminal",
         "monitor": "Monitor",
         "other": "Tarea"
-      }
+      },
+      "toDo": "{{n}} por hacer",
+      "completed": "{{n}} completadas"
     },
     "mcp": {
       "title": "Servidores MCP",
@@ -1432,7 +1450,41 @@
     "pasted": {
       "name": "Texto pegado",
       "use": "Ponerlo en el mensaje"
-    }
+    },
+    "did": {
+      "read": "Leyó {{name}}",
+      "edit": "Editó {{name}}",
+      "write": "Escribió {{name}}",
+      "run": "Ejecutó {{name}}",
+      "search": "Buscó {{name}}",
+      "web": "Buscó en la web: {{name}}",
+      "page": "Abrió {{name}}",
+      "agent": "Agente: {{name}}",
+      "look": "Revisó el proyecto",
+      "failed": "Falló: {{error}}",
+      "other": "Usó {{name}}"
+    },
+    "thoughtFor": "Pensó durante {{duration}}",
+    "thought": "Pensó",
+    "failedCount": "{{n}} con error",
+    "skippedCount": "{{n}} omitidas",
+    "contextTitle": "Contexto",
+    "contextLeft": "Queda",
+    "suggest": {
+      "label": "Sugerencias",
+      "review": "Revisa los cambios",
+      "tests": "Ejecuta las pruebas otra vez",
+      "commit": "Haz un commit",
+      "pr": "Abre un pull request"
+    },
+    "steps_one": "{{count}} paso",
+    "steps_other": "{{count}} pasos",
+    "testsRan_one": "Ejecutó {{count}} prueba",
+    "testsRan_other": "Ejecutó {{count}} pruebas",
+    "libraryFrames_one": "{{count}} línea de bibliotecas",
+    "libraryFrames_other": "{{count}} líneas de bibliotecas",
+    "sources_one": "Usó {{count}} fuente",
+    "sources_other": "Usó {{count}} fuentes"
   },
   "panes": {
     "terminal": "Terminal",
@@ -2330,24 +2382,27 @@
   },
   "phone": {
     "qr": "Código QR para emparejar",
-    "how": "Abre NexumAI Studio en el navegador. Añádelo a la pantalla de inicio para tenerlo a un toque.",
-    "phones": "Teléfonos emparejados",
-    "none": "Todavía no se ha conectado ningún teléfono.",
+    "phones": "Tus teléfonos",
+    "none": "Aún no hay ningún teléfono.",
     "connected": "Conectado ahora",
     "notConnected": "Sin conexión",
-    "forget": "Olvidar teléfonos",
-    "forgetHint": "Desconecta todos los teléfonos emparejados y muestra un código QR nuevo.",
     "signInBody": "El control desde el teléfono usa tu cuenta de NexumAI, la misma que la sincronización.",
     "signIn": "Iniciar sesión",
     "heading": "Responde a tus agentes desde el teléfono",
     "lead": "Sin instalar ninguna app. Este ordenador debe estar encendido, con NexumAI Studio abierto.",
-    "step1": "1. Actívalo",
-    "step1Hint": "Solo pueden conectarse los teléfonos que emparejes. Los mensajes van cifrados.",
-    "turnOn": "Activar",
-    "turnOff": "Desactivar",
-    "step2": "2. Escanea el código con la cámara",
-    "step3": "3. Comprueba que las dos pantallas muestran el mismo número",
-    "writing": "Escribiendo en tu teléfono…"
+    "writing": "Escribiendo en tu teléfono…",
+    "wants": "{{name}} quiere conectarse",
+    "wantsHint": "Permítelo solo si el teléfono muestra el mismo número.",
+    "allow": "Permitir",
+    "deny": "No permitir",
+    "shared": "Teléfonos vinculados antes",
+    "sharedHint": "Comparten una clave, así que se quitan juntos.",
+    "seen": "Visto por última vez {{when}}",
+    "alertsOn": "Avisos activados",
+    "add": "Añadir un teléfono",
+    "scan": "Escanéalo con la cámara del teléfono",
+    "scanHint": "El código sirve para un teléfono. El siguiente tendrá el suyo.",
+    "copyLink": "Copiar el enlace"
   },
   "mobile": {
     "title": "NexumAI Studio",
@@ -2355,8 +2410,8 @@
     "online": "Conectado",
     "offline": "Ordenador sin conexión",
     "connecting": "Conectando…",
-    "pairTitle": "Empareja este teléfono",
-    "pairBody": "En tu ordenador, abre NexumAI Studio → Teléfono, activa el control desde el teléfono y escanea el código QR con la cámara de este teléfono.",
+    "pairTitle": "Conéctate a tu ordenador",
+    "pairBody": "Abre la página Teléfono en tu ordenador y escanea el código. Si abriste esto desde la pantalla de inicio, pega aquí el enlace.",
     "noSessions": "No hay sesiones abiertas en tu ordenador.",
     "waiting": "Esperando tu respuesta",
     "working": "Trabajando…",
@@ -2370,7 +2425,75 @@
     "send": "Enviar",
     "failed": "No ha funcionado. Inténtalo de nuevo.",
     "number": "Número {{n}}",
-    "writing": "Escribiendo en tu ordenador…"
+    "writing": "Escribiendo en tu ordenador…",
+    "link": "Enlace de vinculación",
+    "connect": "Conectar",
+    "badLink": "Esto no es un enlace de vinculación. Cópialo otra vez desde la página Teléfono.",
+    "waitTitle": "Permite este teléfono en tu ordenador",
+    "waitBody": "El ordenador muestra el mismo número. Pulsa Permitir allí.",
+    "alerts": "Activar avisos",
+    "alertsHome": "Primero añade esta página a la pantalla de inicio, ábrela desde ahí y activa los avisos.",
+    "alertsBlocked": "Los avisos están bloqueados para esta página. Permítelos en los ajustes del navegador.",
+    "finished": "Ha terminado",
+    "ended": "Terminó con un error",
+    "newChat": "Nuevo chat",
+    "project": "Proyecto",
+    "account": "Cuenta",
+    "model": "Modelo",
+    "text": "Mensaje",
+    "what": "¿Qué tiene que hacer?",
+    "apart": "Trabajar en una copia aparte",
+    "apartHint": "Tus archivos se quedan como están.",
+    "start": "Empezar",
+    "starting": "Empezando…",
+    "listFrom": "Estos son los chats de las {{time}}. Lo que escribas se envía cuando vuelva la conexión.",
+    "chatFrom": "Sin conexión. Este es el chat de las {{time}}.",
+    "notKept": "Sin conexión, y este chat aún no está en este teléfono.",
+    "unsent": "Esperando conexión",
+    "sending": "Enviando…",
+    "again": "Reintentar",
+    "queue": "Siguiente en la cola",
+    "unqueue": "Quitar de la cola",
+    "toQueue": "Añadir a la cola",
+    "stop": "Parar",
+    "addPhoto": "Añadir una foto",
+    "photo": "Foto {{n}}",
+    "removePhoto": "Quitar la foto {{n}}",
+    "thisChat": "Este chat",
+    "asksLess": "Los modos que preguntan menos solo se eligen en el ordenador.",
+    "changes": "Cambios",
+    "moreFiles": "Cambiaron {{n}} archivos más. Haz el commit en el ordenador.",
+    "commit": "Hacer commit…",
+    "commitPush": "Hacer commit y push a {{branch}}",
+    "commitOnly": "Solo commit",
+    "pushTo": "Hacer push a {{branch}}",
+    "pushTitle": "¿Hacer push a {{branch}}?",
+    "committed": "Commit hecho.",
+    "committedPushed": "Commit y push hechos.",
+    "pushed": "Push hecho.",
+    "tapLine": "Toca una línea para comentarla.",
+    "cut": "Este archivo es demasiado largo para mostrarlo aquí. El resto está en el ordenador.",
+    "prNumber": "Pull request {{n}}",
+    "prState": {
+      "open": "abierto",
+      "draft": "borrador",
+      "merged": "fusionado",
+      "closed": "cerrado"
+    },
+    "checksPassed": "Todas las comprobaciones pasaron",
+    "noPr": "La rama de este chat no tiene pull request.",
+    "writeComment": "Escribe un comentario",
+    "sendComment": "Enviar el comentario",
+    "merge": "Fusionar…",
+    "mergeTitle": "¿Fusionar el pull request {{n}}?",
+    "mergeBody": "Esto cambia {{base}} en GitHub para todos.",
+    "pick": "Elige un chat",
+    "commitTitle_one": "Hacer commit de {{count}} archivo",
+    "commitTitle_other": "Hacer commit de {{count}} archivos",
+    "sendComments_one": "Enviar {{count}} comentario a {{client}}",
+    "sendComments_other": "Enviar {{count}} comentarios a {{client}}",
+    "photos_one": "{{count}} foto",
+    "photos_other": "{{count}} fotos"
   },
   "teams": {
     "title": "Equipos",
@@ -4410,7 +4533,11 @@
     "set": "Definido por tu organización",
     "notAllowed": "No permitido por tu organización",
     "broken": "No se pueden leer los ajustes de tu organización",
-    "brokenBody": "Hasta que se corrijan, no se inicia ningún cliente de IA, no se envían datos de uso y nada se actualiza solo. Enseña esto a tu administrador y reinicia la app. {{place}}: {{reason}}"
+    "brokenBody": "Hasta que se corrijan, no se inicia ningún cliente de IA, no se envían datos de uso, nada se actualiza solo y están desactivados el control desde el teléfono, la sincronización, los bots, la importación de cookies y el cambio automático de cuenta. Enseña esto a tu administrador y reinicia la app. {{place}}: {{reason}}",
+    "setBy": "Definido por {{name}}",
+    "off": "No",
+    "phone": "Control desde el teléfono",
+    "phoneAccount": "El control desde el teléfono sigue usando tu cuenta de NexumAI."
   },
   "quit": {
     "agents_one": "{{count}} agente",
@@ -4470,5 +4597,16 @@
     "askBody": "¿Quieres avisarnos? Esto es todo lo que se enviaría. Se abre como una incidencia pública de GitHub, y no se publica nada hasta que la confirmes allí.",
     "never": "No volver a preguntar",
     "open": "Abrir el informe"
+  },
+  "tray": {
+    "keep": "Seguir funcionando al cerrar la ventana",
+    "keepHint": "El teléfono, las automatizaciones y los chats que esperan un límite siguen. El icono junto al reloj trae la ventana de vuelta.",
+    "phoneHeading": "Cuando cierras la ventana",
+    "phoneHint": "Si está desactivado, el teléfono se detiene al cerrar la ventana.",
+    "login": "Abrir al iniciar sesión en el ordenador",
+    "loginHint": "Empieza sin ventana, solo con el icono.",
+    "waiting": "Te esperan",
+    "open": "Abrir NexumAI Studio",
+    "quit": "Salir"
   }
 }

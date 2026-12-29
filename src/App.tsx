@@ -26,6 +26,7 @@ import { CrashQuestion } from './features/diagnostics/CrashQuestion'
 import { InstallDialog } from './features/ssh/InstallDialog'
 import { TrustDialog } from './features/ssh/TrustDialog'
 import { startQuit } from './features/quit/store'
+import { startTray } from './features/tray/store'
 import { startWindows } from './features/windows/peers'
 import { useApp } from './stores/app'
 import { loadAllModels } from './stores/models'
@@ -97,6 +98,7 @@ export default function App() {
   // The extra windows: what they show, and what they give back.
   useEffect(startWindows, [])
   useEffect(startQuit, [])
+  useEffect(startTray, [])
   useReadShown()
   // Sync events and polling run once the backend is up.
   useEffect(() => (ready === 'ok' ? useSync.getState().init() : undefined), [ready])

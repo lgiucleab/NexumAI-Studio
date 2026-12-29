@@ -119,6 +119,9 @@ impl SyncSink for TauriSink {
 pub fn start(app: &AppHandle) {
     let state = app.state::<AppState>();
     let Ok(ready) = &state.0 else { return };
+    if crate::policy::denied(crate::policy::Feature::Sync) {
+        return;
+    }
     let Some(parts) = &ready.sync else { return };
     let Some(mut rx) = parts
         .receiver
@@ -218,9 +221,16 @@ pub(crate) fn parts<'a>(state: &'a State<'_, AppState>) -> Result<&'a SyncParts,
         .ok_or(SyncError::NotConfigured)?)
 }
 
+/// The sync parts, unless the organization switched sync off. Signing in goes on: phone control
+/// uses the same account.
+fn syncing<'a>(state: &'a State<'_, AppState>) -> Result<&'a SyncParts, ApiError> {
+    crate::policy::permit(crate::policy::Feature::Sync)?;
+    parts(state)
+}
+
 /// The device flows.
 fn devices(state: &State<'_, AppState>) -> Result<Arc<Devices>, ApiError> {
-    Ok(parts(state)?.devices.clone())
+    Ok(syncing(state)?.devices.clone())
 }
 
 /// Forgets the Nexum account on this computer: the sync keys, queue and
@@ -411,7 +421,7 @@ pub async fn sync_delete_account(
     control: State<'_, PhoneControl>,
 ) -> Result<(), ApiError> {
     let p = parts(&state)?;
-    let _ = crate::relay::commands::phone_disable(state.clone(), control).await;
+    let _ = crate::relay::commands::remove_all(state.ready()?, &control).await;
     Ok(delete_account(p).await?)
 }
 
@@ -505,14 +515,14 @@ async fn then_sync<T>(
 /// Syncs now instead of at the next change or poll; `sync://synced` tells when it is done.
 #[tauri::command]
 pub fn sync_now(state: State<'_, AppState>) -> Result<(), ApiError> {
-    parts(&state)?.signal(Signal::Focus);
+    syncing(&state)?.signal(Signal::Focus);
     Ok(())
 }
 
 /// First device: returns the recovery key text, again until it is confirmed.
 #[tauri::command]
 pub async fn sync_setup(state: State<'_, AppState>) -> Result<String, ApiError> {
-    let p = parts(&state)?;
+    let p = syncing(&state)?;
     checked(p, p.devices.setup().await).await
 }
 
@@ -523,21 +533,21 @@ pub async fn sync_setup_confirm(
     last_group: String,
 ) -> Result<(), ApiError> {
     devices(&state)?.setup_confirm(&last_group)?;
-    parts(&state)?.signal(Signal::Start);
+    syncing(&state)?.signal(Signal::Start);
     Ok(())
 }
 
 /// Posts this device as waiting to join.
 #[tauri::command]
 pub async fn sync_join_request(state: State<'_, AppState>) -> Result<(), ApiError> {
-    let p = parts(&state)?;
+    let p = syncing(&state)?;
     checked(p, p.devices.join_request().await).await
 }
 
 /// Where the join stands, with the code once an existing device answered.
 #[tauri::command]
 pub async fn sync_join_poll(state: State<'_, AppState>) -> Result<JoinState, ApiError> {
-    let p = parts(&state)?;
+    let p = syncing(&state)?;
     checked(p, p.devices.join_poll().await).await
 }
 
@@ -551,14 +561,14 @@ pub async fn sync_join_finish(state: State<'_, AppState>) -> Result<(), ApiError
 /// Devices waiting for this device's approval.
 #[tauri::command]
 pub async fn sync_pending(state: State<'_, AppState>) -> Result<Vec<Pending>, ApiError> {
-    let p = parts(&state)?;
+    let p = syncing(&state)?;
     checked(p, p.devices.pending().await).await
 }
 
 /// Approves a waiting device after the user compared the codes.
 #[tauri::command]
 pub async fn sync_approve(state: State<'_, AppState>, id: Uuid) -> Result<(), ApiError> {
-    let p = parts(&state)?;
+    let p = syncing(&state)?;
     checked(p, p.devices.approve(id).await).await
 }
 
@@ -595,7 +605,9 @@ pub async fn queue_claim(state: State<'_, AppState>, id: Uuid) -> Result<bool, A
         .map(|k| k.device_id);
     let on = ready.db.with(super::outbox::is_enabled)?;
     match me {
-        Some(me) if on => checked(p, p.transport.queue_claim(id, me).await).await,
+        Some(me) if on && !crate::policy::denied(crate::policy::Feature::Sync) => {
+            checked(p, p.transport.queue_claim(id, me).await).await
+        }
         _ => Ok(local()?),
     }
 }
@@ -657,6 +669,6 @@ pub async fn sync_merge_candidates(state: State<'_, AppState>) -> Result<Vec<Mer
 #[tauri::command]
 pub async fn sync_merge(state: State<'_, AppState>, picks: Vec<MergePair>) -> Result<(), ApiError> {
     merge::merge(&state.ready()?.db, &picks)?;
-    parts(&state)?.signal(Signal::Start);
+    syncing(&state)?.signal(Signal::Start);
     Ok(())
 }
