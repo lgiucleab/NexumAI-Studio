@@ -91,11 +91,11 @@ Añade todas las cuentas que tengas. Para entrar en Claude basta un clic y tu na
 
 Descarga el instalador para tu sistema desde la [última versión](https://github.com/lgiucleab/NexumAI-Studio/releases/latest):
 
-| Sistema | Archivo     |
-| ------- | ----------- |
-| macOS   | `.dmg`      |
-| Windows | `.exe`      |
-| Linux   | `.AppImage` |
+| Sistema | Archivo                                |
+| ------- | -------------------------------------- |
+| macOS   | `.dmg`                                 |
+| Windows | `.exe`                                 |
+| Linux   | `.AppImage` o `.deb`, para Intel y ARM |
 
 La app se actualiza sola: cuando sale una versión nueva, un aviso ofrece **Reiniciar para actualizar**. En **Ajustes → General** puedes hacer que solo te avise, que nunca busque por su cuenta o que espere unos días desde que sale una versión.
 

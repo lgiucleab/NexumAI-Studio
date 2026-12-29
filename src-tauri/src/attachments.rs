@@ -175,6 +175,13 @@ pub fn percent_decode(s: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
+/// Whether a file may not be sent: one in a CLI's or this app's own folder (`private`). What the
+/// user pasted or dropped is staged in the app's folder and may go.
+pub fn blocked(path: &Path, data_dir: &Path, home: &Path, private: &[PathBuf]) -> bool {
+    !path.starts_with(data_dir.join("attachments").join("staging"))
+        && crate::files::is_private(path, home, private)
+}
+
 /// Writes pasted or dropped bytes into `dir` (the staging folder) after the
 /// same checks as [`save`], so they can then be sent like a picked file.
 pub fn stage(dir: &Path, name: &str, bytes: &[u8]) -> Result<PathBuf, AttachmentError> {
@@ -368,6 +375,32 @@ mod tests {
         assert_eq!(code("a.png", b"not png"), "attachment.type");
         let big = [PNG, &vec![0; MAX_IMAGE as usize][..]].concat();
         assert_eq!(code("big.png", &big), "attachment.too_big");
+    }
+
+    #[test]
+    fn what_was_pasted_can_be_sent_though_it_lies_in_the_apps_folder() {
+        let t = tempfile::tempdir().unwrap();
+        let (data, home) = (t.path().join("data"), t.path().join("home"));
+        let private = [data.clone()];
+        let closed = |p: &Path| blocked(p, &data, &home, &private);
+        for (name, contents) in [("shot.png", PNG), ("pasted.md", b"long text")] {
+            let path = stage(&data.join("attachments/staging"), name, contents).unwrap();
+            let saved = save(
+                &data.join("attachments/a"),
+                &[AttachmentSource::Path { path }],
+                &closed,
+            )
+            .unwrap();
+            let sent = crate::sealed::read(saved[0].path.as_ref().unwrap()).unwrap();
+            assert_eq!(sent, contents);
+        }
+        // The rest of the app's folder stays closed, also another chat's files.
+        for own in ["notes.md", "attachments/b/notes.md"] {
+            let own = data.join(own);
+            fs::create_dir_all(own.parent().unwrap()).unwrap();
+            fs::write(&own, "x").unwrap();
+            assert!(closed(&own), "{own:?}");
+        }
     }
 
     #[test]
